@@ -5,13 +5,13 @@ start it. Background: our proposal (cuVSLAM, SLAM benchmark, Kalman filter, dept
 high-level observation, goal observation, hopping gait) and the advisor's feedback on it.
 
 **The baseline is done and removed** (2026-10-26): `rl_vslam_v0` code is in commit `ea31fd0` (tag
-`baseline/rl-vslam-v0`), its results archived outside the repo. All new work trains with the paper policies and rewards in this repo (see
-`docs/SYSTEM.md`):
+`baseline/rl-vslam-v0`), its results archived outside the repo. The current work is the high level on warehouse + maze worlds (follow-up at the end
+of section 5; see `docs/SYSTEM.md`):
 
 | | Task | Policy | Reward |
 | --- | --- | --- | --- |
 | Low level | `Spot-Paper-v0` (`tasks/locomotion/config/spot/paper_env_cfg.py`) | 353-dim obs (80x60 depth), [512, 256, 128] ELU | Table 3 weights, Isaac Lab Spot functions + Eq. 5 wall (`docs/low_level_reward.md`) |
-| High level | `Spot-Nav-Map{A,B}-v0` (`tasks/navigation/`) | 9-dim obs with goal (Table 5), [256, 128] ELU, Table 6 PPO | goal progress + success bonus, time and fall penalties (ours) |
+| High level (current, Nov 2026) | `Spot-Nav-WarehouseMaze-*` (`tasks/navigation/`), `SPOT_VSLAM_HL_LSTM=1` | 14 / 17 inputs (pose, goal, velocity, quality, depth sectors), [256, 128] + LSTM 256 | path-distance progress + success, standing, action-change, contact and fall costs (ours) |
 
 Rules for every experiment: change one thing at a time. Keep the low-level policy, task, rewards and training
 budget fixed unless that is what is being tested. Compare policies under the same evaluation (same maps, start/goal,
@@ -30,6 +30,9 @@ SLAM system, commanded speed).
 
 Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman filter / IMU → 3; 4 depth noise → 1;
 5 tracking signals → 5; 6 goal observation → 0 (done); 7 hopping gait → 1.
+
+**Next steps (current work):** add camera noise → measure cuVSLAM drift again → train B and C with the same noise →
+evaluate with `run_eval_set.sh`. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
 
 ## 0. Baseline, up to E0 (done)
 
@@ -158,7 +161,8 @@ Question: can the robot learn to change how it moves when localization becomes u
       count alone is not a confidence measure).
 - [x] Tracking-quality observation terms in `tasks/navigation/mdp/observations.py`.
 - [x] Many envs with SLAM in the loop need one tracker per env (easier with in-process cuVSLAM).
-- [x] Train three high-level policies with the same low level, task, reward and budget:
+- [x] Train three high-level policies with the same low level, task, reward and budget (Oct 2026 study, MLP; the
+      current LSTM C is not trained, see the end of this section):
   - [x] A: GT pose, no quality inputs (section 1's retrained high level): `policies/nav_hall_racks`, control `ctrl_A` with B/C's budget (`docs/PAPER_OUTLINE.md`).
   - [x] B (done 2026-10-21, results in `docs/PAPER_OUTLINE.md` "A / B / C, final"): SLAM pose, no quality inputs (`pose_source="slam"`, with cuVSLAM). Task `Spot-Nav-HallRacks-cuVSLAM-v0`
         (2026-10-20): HallRacks worlds, one cuVSLAM stereo tracker per env (16), fine-tuned from `policies/nav_hall_racks`
@@ -178,6 +182,17 @@ Question: can the robot learn to change how it moves when localization becomes u
 - [x] (2026-10-26, B only; C has no quality inputs without cuVSLAM: `docs/EVAL_2026-10-26.md` sections 4-5) Also evaluate B and C (trained with cuVSLAM) with ORB-SLAM3 poses (`-Play` / `-Stereo-Play`) and with GT poses, no
       retraining: does a policy trained on one SLAM carry over to another? ORB-SLAM3 is not used for training: it
       runs as one ROS 2 process for one robot, so it cannot give each of the parallel envs its own tracker.
+
+**Follow-up (Nov 2026), warehouse + maze worlds with an LSTM high level** (`docs/PAPER_OUTLINE.md`, "A / B on warehouse +
+maze"):
+
+- [x] A (GT pose) trained and saved: `policies/nav_lstm_ep7400` / `_ep7460`, 19/23.
+- [x] B (cuVSLAM) trained to epoch 7500: 15/23, checkpoint only in `logs/`.
+- [x] Quality signals measured in the training worlds: cuVSLAM almost never drifts there.
+- [ ] Add camera noise, measure the drift again.
+- [ ] Train B and C with that noise, evaluate with the 23-run set.
+- [ ] More training seeds.
+- [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16; B and C must use the same number).
 
 ## Engineering backlog
 

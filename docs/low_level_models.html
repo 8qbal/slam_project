@@ -68,7 +68,7 @@ li { margin: 4px 0; }
 </nav>
 
 <h2 id="alur">1. Alur sistem sekarang</h2>
-<p>High level memberi perintah kecepatan, low level mengubahnya jadi sudut 12 sendi. Low level melihat dunia lewat kamera depth kecil (80×60). SLAM memakai kamera RGB-D terpisah (320×240) dan hanya memberi pose ke high level.</p>
+<p>High level memberi perintah kecepatan, low level mengubahnya jadi sudut 12 sendi. Low level melihat dunia lewat kamera depth kecil (80×60). SLAM memakai kamera terpisah (320×240) dan memberi pose ke high level. High level sekarang (Nov 2026, <code>Spot-Nav-WarehouseMaze-*</code>) juga menerima 5 sektor depth. Pose: A pakai GT, B dan C pakai cuVSLAM stereo. C juga menerima 3 sinyal kualitas tracking (C belum ditraining).</p>
 <div class="scroll" style="padding:8px">
 <svg viewBox="0 0 1040 330" role="img" aria-label="Diagram alur sistem">
   <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
@@ -79,12 +79,14 @@ li { margin: 4px 0; }
   <text x="295" y="45" text-anchor="middle">ORB-SLAM3 / cuVSLAM</text><text x="295" y="63" text-anchor="middle" class="muted">atau GT pose saat training</text>
   <rect class="box a" x="430" y="10" width="200" height="82" rx="8"/>
   <text x="530" y="34" text-anchor="middle" font-weight="600">High level (PPO)</text>
-  <text x="530" y="52" text-anchor="middle" class="muted">9 dim: pose, goal, kecepatan</text>
-  <text x="530" y="70" text-anchor="middle" class="muted">MLP [256,128], 12.5 Hz</text>
+  <text x="530" y="52" text-anchor="middle" class="muted">14 / 17 input, termasuk depth</text>
+  <text x="530" y="70" text-anchor="middle" class="muted">MLP + LSTM 256, 12.5 Hz</text>
   <rect class="box" x="680" y="20" width="150" height="62" rx="8"/>
   <text x="755" y="45" text-anchor="middle">EMA α = 0.25</text><text x="755" y="63" text-anchor="middle" class="muted">vx 0..1, ωz ±0.4</text>
   <path class="arr" d="M160,51 H205"/><path class="arr" d="M380,51 H425"/><path class="arr" d="M630,51 H675"/>
   <text x="402" y="44" text-anchor="middle" class="muted">x,y,ψ</text>
+  <path class="arr" d="M85,140 V115 H480 V97"/>
+  <text x="280" y="108" text-anchor="middle" class="muted">5 sektor depth</text>
   <!-- down -->
   <path class="arr" d="M755,82 V150 H705"/>
   <text x="790" y="125" class="muted">perintah vx, ωz</text>

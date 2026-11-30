@@ -5,7 +5,30 @@ Every high-level command needs the walking policy, so run this first in each ter
 
 export SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth
 
-HIGH-LEVEL MODELS (the --checkpoint of every command below; paths are written out in full)
+CURRENT HIGH LEVEL (LSTM, warehouse + maze, Nov 2026). SPOT_VSLAM_HL_LSTM=1 is required.
+------------------------------------------------------------------------------
+  A  policies/nav_lstm_ep7400/model.pth   (and nav_lstm_ep7460)   GT pose, 14 inputs
+  B  logs/rl_games/spot_navigation_ppo/2026-11-22_13-04-59/nn/last_spot_navigation_ppo_ep_7500_rew_44.48715.pth
+     cuVSLAM pose, 14 inputs (only on this machine, not in policies/)
+  C  not trained
+TASK = Spot-Nav-<SmallMaze|Warehouse>-<GT|cuVSLAM>-Depth-Play-v0
+World layout: SPOT_VSLAM_MAZE_SEED=<n>, SPOT_VSLAM_WAREHOUSE_SEED=<n>, SPOT_VSLAM_WAREHOUSE_LATERAL=<0|1>
+
+# A: watch in a window (swap SmallMaze for Warehouse)
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras --viz kit \
+  --task Spot-Nav-SmallMaze-GT-Depth-Play-v0 --checkpoint policies/nav_lstm_ep7400/model.pth
+
+# B: watch in a window
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras --viz kit \
+  --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 \
+  --checkpoint logs/rl_games/spot_navigation_ppo/2026-11-22_13-04-59/nn/last_spot_navigation_ppo_ep_7500_rew_44.48715.pth
+
+# 23-run check (about 40 min). POSE = GT | cuVSLAM | cuVSLAM-Quality
+SPOT_VSLAM_HL_LSTM=1 CKPT=policies/nav_lstm_ep7400/model.pth POSE=GT bash scripts/tools/run_eval_set.sh
+
+
+OLDER HIGH-LEVEL MODELS (Oct 2026, MLP; everything from here to "RECORD A VIDEO"; do NOT set SPOT_VSLAM_HL_LSTM)
+------------------------------------------------------------------------------
   A  policies/nav_hall_racks/model.pth                                                                   trained with GT pose, 9 inputs
   B  logs/rl_games/spot_navigation_ppo/2026-10-21_02-48-36/nn/last_spot_navigation_ppo_ep_8800_rew_31.86478.pth   trained with cuVSLAM pose, seed 1, 9 inputs
   C  logs/rl_games/spot_navigation_ppo/2026-10-21_10-29-42/nn/last_spot_navigation_ppo_ep_8800_rew_33.8206.pth    cuVSLAM pose + 3 quality inputs, seed 1, 12 inputs

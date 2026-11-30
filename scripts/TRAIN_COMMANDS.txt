@@ -18,6 +18,18 @@ Rules
     uv run --no-sync python scripts/rl_games/train.py --task <task> --cameras --num_envs 16 --max_iterations 2
     rm -rf logs/rl_games/<experiment>/<new run folder>
 - Task id = what the policy was trained on; never rename it. Task list: scripts/README.md and CLAUDE.md.
+
+
+CURRENT HIGH LEVEL (LSTM, warehouse + maze, Nov 2026). Details further down ("The three policies, from scratch").
+------------------------------------------------------------------------------
+export SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth
+# A (GT pose). Done: policies/nav_lstm_ep7400
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-Depth-v0 --cameras --max_iterations 7500
+# B (cuVSLAM). Done once without camera noise
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0 --cameras --num_envs 16 --max_iterations 7500
+# C (cuVSLAM + quality). Not trained; the plan is camera noise first, then B and C with the same noise
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-cuVSLAM-QualityDepth-v0 --cameras --num_envs 16 --max_iterations 7500
+# The cuVSLAM runs take days and have stopped midway before: resume from the last nn/last_*.pth with --checkpoint.
 - Training curves: uv run --no-sync tensorboard --logdir logs/rl_games
 
 

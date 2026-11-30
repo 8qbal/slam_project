@@ -14,27 +14,27 @@ The system has two policies and one pose source:
 
 ```
 goal (known exactly)        depth image 80x60
-        |                          |
-        v                          v
- high-level policy  --(vx, wz)-->  low-level policy  -->  12 joint targets  -->  Spot
- (9-dim obs, MLP)                  (353-dim obs, frozen)
+        |                    |            |
+        v     5 sectors      v            v
+ high-level policy  <--------+     low-level policy  -->  12 joint targets  -->  Spot
+ (14 or 17 inputs, LSTM)  --(vx, wz)-->  (353-dim obs, frozen)
         ^
-        |  pose x, y, yaw
+        |  pose x, y, yaw (+ 3 tracking-quality signals)
  pose source:  ground truth  |  cuVSLAM (in process)  |  ORB-SLAM3 (ROS 2)
 ```
 
 ## Key Features
 
 - **Two-level navigation.** A frozen low-level locomotion policy (walks at a commanded velocity, sees depth ahead) under
-  a high-level policy that reaches a goal on the paper's Map A and Map B.
+  a recurrent (LSTM) high-level policy that reaches a goal in random layouts of mazes and warehouses.
 - **Three pose sources, one policy.** Ground truth, cuVSLAM stereo (one tracker per environment, so training runs with
   SLAM in the loop), and ORB-SLAM3 RGB-D or stereo over ROS 2. The pose is the only observation that is swapped.
 - **Paper evaluation protocol.** `scripts/tools/eval_nav_protocol.py` runs Table 9 (3000 steps, collisions counted,
-  success = goal radius), with random starts and SLAM pose error against ground truth.
+  success = goal radius), with random starts and SLAM pose error against ground truth. The current LSTM policies are checked
+  with `scripts/tools/run_eval_set.sh` instead.
 - **Tracking-quality inputs.** Quality signals from cuVSLAM (feature count, odometry vs loop-closure gap) are measured
   against pose error and can be fed to the policy (condition C below).
-- **Procedural training worlds.** Random mazes and halls with doorways, shelves and open racks, built from terrain
-  tiles, so Maps A and B are never trained on.
+- **Procedural training worlds.** Random mazes and warehouses (rack rows and aisles), built from terrain tiles.
 
 ## Getting Started
 
@@ -47,18 +47,18 @@ goal (known exactly)        depth image 80x60
 
 ### Run
 
-Every high-level run needs the frozen low level:
+Every high-level run needs the frozen low level, and the current (LSTM) policies need `SPOT_VSLAM_HL_LSTM=1`:
 
 ```bash
 export SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth
+export SPOT_VSLAM_HL_LSTM=1
 
-# Watch a trained high level in a window (ground-truth pose)
-uv run --no-sync python scripts/rl_games/play.py --task Spot-Nav-MapA-GT-Play-v0 --cameras \
-  --checkpoint policies/nav_hall_racks/model.pth --viz kit
+# Watch the current high level in a window (ground-truth pose, small maze)
+uv run --no-sync python scripts/rl_games/play.py --task Spot-Nav-SmallMaze-GT-Depth-Play-v0 --cameras \
+  --checkpoint policies/nav_lstm_ep7400/model.pth --viz kit
 
-# Paper Table 9 on Map B with cuVSLAM, random starts
-uv run --no-sync python scripts/tools/eval_nav_protocol.py --task Spot-Nav-MapB-cuVSLAM-Play-v0 \
-  --checkpoint policies/nav_hall_racks/model.pth --num_envs 8 --jitter_xy 0.5 --jitter_yaw 0.5
+# The 23-run check on the small maze and the warehouse (about 40 min)
+CKPT=policies/nav_lstm_ep7400/model.pth POSE=GT bash scripts/tools/run_eval_set.sh
 ```
 
 Isaac Lab 3.0 runs headless by default; add `--viz kit` for a window and pass `--cameras` to `train.py`. Only one Isaac
@@ -84,11 +84,13 @@ Sim fits on a 15 GB machine at a time. Commands for play, evaluation and SLAM te
 | Task ID | What |
 | --- | --- |
 | `Spot-Paper-v0`, `Spot-Paper-Walls{,Soft,SoftMirror,SoftMirrorTurn}-v0` | Low level (353-dim obs); the one used is `WallsSoftMirrorTurn` |
-| `Spot-Nav-HallRacks-v0` | High level, condition A: ground-truth pose, halls with open racks |
-| `Spot-Nav-HallRacks-cuVSLAM-v0` | Condition B: cuVSLAM pose in training |
-| `Spot-Nav-HallRacks-cuVSLAM-Quality-v0` | Condition C: cuVSLAM pose plus 3 quality inputs (12-dim) |
-| `Spot-Nav-Map{A,B}-GT-Play-v0` / `-cuVSLAM-Play-v0` / `-Play-v0` / `-Stereo-Play-v0` | Evaluation on Map A or B with GT, cuVSLAM, ORB-SLAM3 RGB-D, ORB-SLAM3 stereo |
-| `Spot-Nav-Map{A,B}-cuVSLAM-Quality-Play-v0` | Evaluation of condition C |
+| `Spot-Nav-WarehouseMaze-Depth-v0` | **Current high level**, condition A: ground-truth pose (14 inputs) |
+| `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | Condition B: cuVSLAM pose in training (14 inputs) |
+| `Spot-Nav-WarehouseMaze-cuVSLAM-QualityDepth-v0` | Condition C: cuVSLAM pose plus 3 quality inputs (17); not trained yet |
+| `Spot-Nav-{SmallMaze,Warehouse}-{GT,cuVSLAM}-Depth-Play-v0` | Evaluation of A and B (`-cuVSLAM-QualityDepth-Play-v0` for C) |
+| `Spot-Nav-HallRacks-v0`, `-cuVSLAM-v0`, `-cuVSLAM-Quality-v0` | Oct 2026 study: MLP high level, A / B / C |
+| `Spot-Nav-Map{A,B}-GT-Play-v0` / `-cuVSLAM-Play-v0` / `-Play-v0` / `-Stereo-Play-v0` | Paper maps A and B with GT, cuVSLAM, ORB-SLAM3 RGB-D, ORB-SLAM3 stereo (9-dim policies) |
+| `Spot-Nav-Map{A,B}-cuVSLAM-Quality-Play-v0` | Paper maps for the Oct study's condition C |
 | `Spot-Nav-Maze-v0`, `Spot-Nav-Hall-v0` | Earlier high-level training worlds |
 | `Spot-Paper-high-level-*` | The SB3 high level |
 | `Spot-test180-v0` | SLAM test env |
@@ -97,9 +99,19 @@ Task ids of trained policies never change. Config files are under `source/spot_v
 
 ## Results so far
 
-Success rate on the paper maps, random start (+-0.5 m, +-0.5 rad), cuVSLAM pose, 3000 steps. All are trained 1300
-epochs from the same checkpoint (`nav_hall_racks`, epoch 7500). A uses the ground-truth pose; B uses the cuVSLAM
-pose; C uses the cuVSLAM pose plus tracking-quality inputs. B and C have two training seeds, A has one.
+**Current study (Nov 2026):** LSTM high level, warehouse + maze worlds, 23-run evaluation, one training seed each.
+
+| Policy | Best checkpoint | Range over checkpoints |
+| --- | --- | --- |
+| A: GT pose in training | 19/23 | 6-19 (8 checkpoints) |
+| B: cuVSLAM pose | 15/23 | 7-15 (6 checkpoints) |
+| C: + quality inputs | not trained | |
+
+Scores swing between checkpoints, so this is **not** evidence that A beats B. cuVSLAM almost never drifts in these
+training worlds, so the next step is camera noise before B and C are trained (`docs/ROADMAP.md`).
+
+**Earlier study (Oct 2026):** MLP high level on halls with racks, paper maps A and B, cuVSLAM pose, random starts,
+1300 extra epochs from `nav_hall_racks`. B and C have two training seeds, A has one.
 
 | Policy | Map A | Map B |
 | --- | --- | --- |
@@ -107,9 +119,8 @@ pose; C uses the cuVSLAM pose plus tracking-quality inputs. B and C have two tra
 | B: cuVSLAM pose | 54/56 | 9/56 (28 % and 0 % per seed) |
 | C: + quality inputs | 53/56 | 25/48 (50 % and 54 % per seed) |
 
-C recovers much of what B loses, but stays below the GT-trained policy. Map B is limited by an open rack that every
-policy bumps into. Runs of one policy are not independent; the unit for a claim is the training seed. Full tables and
-caveats: [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md).
+C recovered much of what B lost, but stayed below the GT-trained policy. Full tables and caveats:
+[`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md).
 
 ![Map B trajectories](docs/img/mapB_racks_policy_trajectories.png)
 

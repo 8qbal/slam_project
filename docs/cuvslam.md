@@ -5,12 +5,20 @@ is fair. Status (2026-10-10): manager and Play tasks run, frames are right (`scr
 Loop closure is on. Since 2026-10-13 the Play tasks run cuVSLAM in **stereo** (frame check 3 below): RGB-D
 odometry jumped metres on single frames (frame check 2).
 
+## Current use (Nov 2026)
+
+- The current high level trains with cuVSLAM stereo in the loop (`Spot-Nav-WarehouseMaze-cuVSLAM-{Depth,QualityDepth}-v0`):
+  one tracker per env, 16 envs, no added pose noise. B (`-cuVSLAM-Depth`) is trained, C (`-cuVSLAM-QualityDepth`) is not.
+- B at epoch 7500: median pose error 0.13 m (maze) and 0.23 m (warehouse), with almost no drift
+  (`docs/PAPER_OUTLINE.md`). So C's quality inputs have little to react to yet.
+- Next: add camera noise (type and amount not decided), measure the drift again, then train B and C with the same noise.
+
 ## Same input as ORB-SLAM3
 
 | | ORB-SLAM3 now | cuVSLAM |
 | --- | --- | --- |
 | Camera | `tilted_camera` (`SLAM_CAMERA_CFG`): 320x240 RGB + `distance_to_image_plane`, 10 Hz | same camera, same frames |
-| Mode | RGB-D (`orbslam3_rgbd_node`) | `Tracker.OdometryMode.RGBD` |
+| Mode | RGB-D (`orbslam3_rgbd_node`) | stereo since 2026-10-13 (`OdometryMode.Multicamera`, adds `right_camera`); RGB-D before |
 | Intrinsics | from `camera_info` | from the camera cfg: fx = fy = 10 / 22 · 320 = 145.45 px, cx = 160, cy = 120, no distortion |
 | IMU | none | none (inertial mode comes in roadmap section 3) |
 | Loop closure | on (ORB-SLAM3 SLAM) | on: `slam_config` set. Odometry-only runs are a second variant |
@@ -24,6 +32,7 @@ odometry jumped metres on single frames (frame check 2).
 | `source/spot_vslam/spot_vslam/envs/rl_env.py` | new optional manager `cfg.cuvslam`, updated every step like `cfg.ros2` / `cfg.slam_subscriber` |
 | `tasks/navigation/mdp/observations.py` | `robot_pose(pose_source="slam")` reads `env.slam_res` (cuVSLAM) and falls back to `env.orb_slam_res` (ORB-SLAM3) |
 | `tasks/navigation/config/spot/navigation_env_cfg.py` | `Spot-Nav-Map{A,B}-cuVSLAM-Play-v0`: Play with cuVSLAM instead of ROS 2 / ORB-SLAM3 |
+| `tasks/navigation/mdp/observations.py` | `slam_quality`: the 3 quality inputs of condition C |
 | `scripts/slam/benchmark_slam.py` | offline benchmark on recorded data, writes TUM trajectories for evo |
 | `output/slam_benchmark/` | benchmark results (git-ignored) |
 

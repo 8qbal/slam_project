@@ -21,7 +21,20 @@ guess are listed again at the end. Outline of the paper: `docs/PAPER_OUTLINE.md`
 | **NaN guard** (clamp rewards and observations, end episodes on non-finite or absurd velocities) | None | A scratch run's weights turned to NaN near epoch 8750; the guard made resuming from epoch 8700 safe | `envs/rl_env.py`, `mdp/terminations.py` |
 | One low level for every high-level experiment | A low level per experiment | The roadmap rule: change one thing at a time, so comparisons are about the high level only | `docs/ROADMAP.md` |
 
-## High-level navigation
+## High-level navigation, current (Nov 2026, `Spot-Nav-WarehouseMaze-*`)
+
+| Decision | Alternatives | Why | Evidence / where |
+| --- | --- | --- | --- |
+| **LSTM** after the MLP | Hand-built progress memory (`SPOT_VSLAM_HL_MEMORY=1`), no memory | The hand-built inputs got 8/23 on the eval set at epoch 4660, 0/9 on random warehouse starts. Recipe from DD-PPO and Mirowski et al. | `rl_games_ppo_pathreward_lstm_cfg.yaml`, `scripts/TRAIN_COMMANDS.txt` |
+| **5 depth sectors** as input | No depth in the high level | The low level stops walking 1-2 m in front of a wall; without depth the high level cannot know why | `mdp/observations.py` (`depth_sectors`) |
+| **Path-distance reward**, only a new best is paid (after GUIDE) | Straight-line progress | Backing out of a dead end counts; pressing against a wall near the goal does not | `mdp/rewards.py` (`path_progress`), `mdp/pathfield.py` |
+| Standing-still, action-change and **soft contact** costs; episode ends only on a fall | End on any touch | The robot may bump and recover | `RewardsPathCfg`, `TerminationsFallCfg` |
+| **Goal-distance curriculum** 2-6 m → 6-18 m | 6-18 m from the start | A first run stayed at about 20 % success, all of it short goals | `mdp/curriculums.py` |
+| Half of warehouse episodes are the **evaluation task** (goal deep in an aisle) | Random goals only | The first 3000-epoch run got 5/23 and 6/23 and its goals were never inside an aisle | `scripts/TRAIN_COMMANDS.txt` |
+| Initial std 0.37, entropy 0.002, **bounds loss 0.05** | Paper values (std 1, entropy 0.01, no bounds loss) | With std 1 / entropy 0.01 actions saturated; entropy 0 collapsed; bounds loss 1e-3 let the mean forward action reach about 3 | yaml comments |
+| Evaluate with a **23-run set** (small maze, warehouse) | Table 9 on Map A / B | It tests the kinds of world the policy trains for. Map A / B are not yet run for these policies | `scripts/tools/run_eval_set.sh` |
+
+## High-level navigation, Oct 2026 setup (MLP, Map A / B)
 
 | Decision | Alternatives | Why | Evidence / where |
 | --- | --- | --- | --- |
@@ -60,6 +73,8 @@ guess are listed again at the end. Outline of the paper: `docs/PAPER_OUTLINE.md`
 
 | Item | Problem | What would settle it |
 | --- | --- | --- |
+| Nov A / B scores | A's 19/23 is the best of 8 checkpoints; one training seed, one run per case | More seeds and repeated runs |
+| Training worlds for B and C | cuVSLAM hardly drifts there (median 0.13-0.23 m), so quality inputs have little to react to | Camera noise, then measure again |
 | Rack opening (0.86-1.26 m between the posts) | Guess. Map B's posts are 0.2 m wide with 0.6 m between them, so ours are looser; the racks policy sticks inside Map B's rack (9 of 9 failed runs) | A tight-rack version (0.6-1.1 m, 0.2 m posts) fine-tuned from `nav_hall_racks` |
 | Maze and hall parameters (cell size, openings, doorway width, shelves, goal distance) | Picked by guess. Both transfer to Map A (69-81 % random start) and not to Map B (31-50 %); the hall version, built to look like the maps, did not help B | Done: 9 of 11 failed Map B runs end stuck in the center shelf at the y = 3 doorway. `Shelf_1` is an open rack (boards from z = 0.96 m, upright frames every 4 m), so the route goes under it. Next world version needs racks like that, or Map B becomes an out-of-distribution test |
 | High-level reward weights | Ours, not from the paper; no sweep | A small sweep, or state it as a design choice |

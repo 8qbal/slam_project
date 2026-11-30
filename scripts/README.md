@@ -16,7 +16,12 @@ ros2 launch source/spot_vslam/ros2/spot_orbslam3/launch/orbslam3_rgbd.launch.py 
 # ros2 launch source/spot_vslam/ros2/spot_orbslam3/launch/orbslam3_stereo.launch.py robot_index:=0
 ```
 
-## Paper policies
+## Current high level (LSTM, Nov 2026)
+
+Commands: top of [`RUN_COMMANDS.txt`](RUN_COMMANDS.txt) (play, 23-run check) and
+[`TRAIN_COMMANDS.txt`](TRAIN_COMMANDS.txt) (training). Set `SPOT_VSLAM_HL_LSTM=1` for all of them.
+
+## Paper policies and the older high level
 
 ```bash
 # 1. Low level (~13 h). Output: logs/rl_games/spot_paper_ppo/<run>/nn/spot_paper_ppo.pth
