@@ -42,6 +42,10 @@ class CuVslamManagerCfg:
     max_depth_m: float = 10.0
     """RGB-D only: depth beyond this (and NaN / inf) is passed as 0 = no depth. Matches the camera clipping range."""
 
+    image_noise_std: float = 0.0
+    """Gaussian pixel noise (standard deviation on the 0-255 scale) added to every image cuVSLAM tracks, drawn
+    separately per camera, to make it drift. The cameras' own buffers are not changed. 0 = off."""
+
 
 class CuVslamManager:
     """One cuVSLAM tracker per env, fed with every new frame of the SLAM camera.
@@ -75,6 +79,8 @@ class CuVslamManager:
                 f" {self.right_camera.cfg.update_period} (right)"
             )
         self.rig = self._make_rig()
+        # own generator: the noise must not shift the global random stream (start poses, goals)
+        self.noise_rng = torch.Generator(device=self.device).manual_seed(env.cfg.seed or 0)
         self.trackers: list[cuvslam.Tracker | None] = [None] * self.num_envs
 
         self.pose_xyyaw = torch.zeros(self.num_envs, 3, device=self.device)
@@ -156,6 +162,10 @@ class CuVslamManager:
             depth = torch.nan_to_num(depth, nan=0.0, posinf=0.0, neginf=0.0)
             depth = torch.where(depth > self.cfg.max_depth_m, torch.zeros_like(depth), depth)
             depth_mm = (depth * self.DEPTH_SCALE).round().clamp(0, 65535).to(torch.int32).to(torch.uint16)
+        if self.cfg.image_noise_std > 0:
+            rgb = self._add_noise(rgb)
+            if self.stereo:
+                right = self._add_noise(right)
 
         for i in new:
             if self.trackers[i] is None:
@@ -182,6 +192,11 @@ class CuVslamManager:
                 self.pose_xyyaw[i] = torch.tensor(self._xyyaw(pose), device=self.device)
             self.num_features[i, 0] = len(self.trackers[i].get_last_observations(0)) if ok else 0
         self._publish()
+
+    def _add_noise(self, image: torch.Tensor) -> torch.Tensor:
+        """A noisy copy of a uint8 image batch (``image`` may be a view into the camera buffer)."""
+        noise = torch.randn(image.shape, generator=self.noise_rng, device=image.device) * self.cfg.image_noise_std
+        return (image.float() + noise).round().clamp(0, 255).to(image.dtype)
 
     @staticmethod
     def _xyyaw(pose: cuvslam.Pose) -> tuple[float, float, float]:

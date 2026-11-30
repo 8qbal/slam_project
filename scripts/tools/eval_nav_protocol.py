@@ -8,6 +8,8 @@ the runs are nearly identical) or ``Spot-Nav-Map{A,B}-v0`` (training start: rand
     SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth \
         uv run python scripts/tools/eval_nav_protocol.py --task Spot-Nav-MapA-GT-Play-v0 --checkpoint <high-level .pth>
 
+``--cam_noise S`` adds Gaussian pixel noise (0-255 scale) to the images cuVSLAM tracks, to make it drift.
+
 ``--jitter_xy 0.5 --jitter_yaw 0.5 --run_seed N`` gives a random start (position and heading around the goal
 direction, no push) to any Play task, the same for GT, cuVSLAM and ORB-SLAM3.
 
@@ -28,6 +30,7 @@ p.add_argument("--run_seed", type=int, default=1)
 p.add_argument("--trace_npz", default=None, help="save per-step SLAM error and quality signals (cuVSLAM) to this file")
 p.add_argument("--jitter_xy", type=float, default=0.0, help="Play tasks: random start offset, +-m in x and y")
 p.add_argument("--jitter_yaw", type=float, default=0.0, help="Play tasks: random start heading, +-rad around the goal")
+p.add_argument("--cam_noise", type=float, default=0.0, help="cuVSLAM tasks: Gaussian noise (0-255) on SLAM images")
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
 a.enable_cameras = True
@@ -47,6 +50,10 @@ import spot_vslam.tasks  # noqa: E402,F401
 
 cfg = parse_env_cfg(a.task, device="cuda:0", num_envs=a.num_envs)
 cfg.seed = a.run_seed
+if a.cam_noise > 0:
+    if getattr(cfg, "cuvslam", None) is None:
+        raise ValueError(f"--cam_noise needs a cuVSLAM task, {a.task} has none")
+    cfg.cuvslam.image_noise_std = a.cam_noise
 if a.jitter_xy > 0 or a.jitter_yaw > 0:  # random start for the fixed-start Play tasks (no push, so no velocity range)
     cfg.events.reset_base.params["pose_range"] = {
         "x": (-a.jitter_xy, a.jitter_xy),
@@ -133,6 +140,7 @@ print(
     a.task,
     a.checkpoint.split("/")[-2],
     f"runs {n}",
+    f"cam_noise {a.cam_noise:g}",
     f"success {100 * success.float().mean():.0f}%",
     f"collisions {collisions.mean():.2f}+-{collisions.std():.2f}",
     f"steps {steps.mean():.0f}+-{steps.std():.0f}",
