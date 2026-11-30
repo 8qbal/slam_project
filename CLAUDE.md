@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Isaac Lab 3.0 environments for running visual SLAM (ORB-SLAM3 over ROS 2, with Nav2) on the Boston Dynamics Spot
 quadruped. The project was migrated from Isaac Lab 2.x to 3.0 on 2026-09-26 (see "Isaac Lab 3.0 migration notes"
-below). `docs/ROADMAP.md` lists what to fix and build next (fixes, measurements, cuVSLAM, tracking-quality A/B/C,
+below). `docs/ROADMAP.md` lists what to fix and build next (fixes, measurements, cuVSLAM, SLAM-in-the-loop A/B,
 manager-based high level, refactor backlog) — read it before making structural changes. `docs/SYSTEM.md` has the
 system diagram and each policy's inputs/outputs. `scripts/README.md` has the run commands.
 
@@ -32,9 +32,11 @@ The paper version is what the repo holds: low level `Spot-Paper-*` (`locomotion/
   (`legacy/high_level/paper_vec_env.py`, `Spot-Paper-high-level-*`). The paper gives no high-level reward or
   training map, so those are our own (goal progress + success bonus; trained on Map A or B).
 
-**Current work (Nov 2026):** the high level `Spot-Nav-WarehouseMaze-*` with `SPOT_VSLAM_HL_LSTM=1` (14 / 17 inputs with
-depth sectors, LSTM, path reward, random mazes + warehouses). A (GT) and B (cuVSLAM) are trained; next is camera noise,
-then B and C. The 9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
+**Current work (Nov 2026):** the high level `Spot-Nav-WarehouseMaze-*` with `SPOT_VSLAM_HL_LSTM=1` (14 inputs with
+depth sectors, LSTM, path reward, random mazes + warehouses). The paper compares A (trained on the GT pose) with B
+(trained on the cuVSLAM pose), both evaluated with cuVSLAM. Both are trained; next is camera noise, A under cuVSLAM,
+and retraining B. Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
+9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
 
 Paper maps (`PAPER_MAPS` in `assets/maps.py`; each map has one fixed start and goal, never random goals):
 
@@ -69,7 +71,7 @@ python scripts/rl_games/play.py  --task Spot-Paper-Play-v0 --cameras --checkpoin
 SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth python scripts/rl_games/train.py --task Spot-Nav-MapA-v0 --cameras
 python scripts/rl_games/play.py --task Spot-Nav-MapA-GT-Play-v0 --cameras --checkpoint <high-level .pth> --viz kit
 
-# Current high level (LSTM); B / C: other task names, --num_envs 16
+# Current high level (LSTM); B: -cuVSLAM-Depth task, --num_envs 16
 SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth \
   python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-Depth-v0 --cameras --max_iterations 7500
 
@@ -167,7 +169,7 @@ via `import_packages`). Task ids of trained policies never change.
 | `Spot-Nav-Map{A,B}-v0` / `-Play-v0` / `-Stereo-Play-v0` / `-cuVSLAM-Play-v0` / `-GT-Play-v0` | `navigation/config/spot/navigation_env_cfg.py` (train: GT pose; Play: ORB-SLAM3 RGB-D; Stereo-Play: ORB-SLAM3 stereo; cuVSLAM-Play: cuVSLAM stereo; GT-Play: GT pose, no ROS 2). Play tasks start at the map start facing the goal; every Play task draws the goal (green circle + pole, `GoalCommand` debug vis = viewport overlay via debug draw, so no camera sees it) |
 | `Spot-Nav-Maze-v0` | same file, `SpotNavigationMazeEnvCfg`: training on 64 random 21 m mazes (`navigation/mdp/maze.py`), random start and goal (6-14 m) at every reset, so Map A / B are unseen at evaluation. Map A / B training only measures memorisation |
 | `Spot-Nav-SmallMaze-{GT,cuVSLAM,Stereo}-Play-v0`, `-SmallMaze-Play-v0` | same file, `SpotNavigationSmallMaze*EnvCfg` (`_SmallMazeMixin` + a Play config): one bright 12 m maze (seed `$SPOT_VSLAM_MAZE_SEED`, default 0), start SW cell facing the goal, goal NE cell; pose GT / cuVSLAM / ORB-SLAM3 stereo / ORB-SLAM3 RGB-D (SLAM ones: textured walls). To watch a policy |
-| `Spot-Nav-WarehouseMaze-{Depth,cuVSLAM-Depth,cuVSLAM-QualityDepth}-v0` | same file: from-scratch training on random mazes + warehouses (GT / cuVSLAM / cuVSLAM + quality; 14 / 14 / 17 inputs). `SPOT_VSLAM_HL_LSTM=1` = LSTM policy (needed for `policies/nav_lstm_*`, in train, eval and play). Check: `scripts/tools/run_eval_set.sh`; results: `docs/PAPER_OUTLINE.md` |
+| `Spot-Nav-WarehouseMaze-{Depth,cuVSLAM-Depth,cuVSLAM-QualityDepth}-v0` | same file: from-scratch training on random mazes + warehouses (GT = A / cuVSLAM = B, 14 inputs; the quality variant, 17 inputs, is registered but not used in the paper). `SPOT_VSLAM_HL_LSTM=1` = LSTM policy (needed for `policies/nav_lstm_*`, in train, eval and play). Check: `scripts/tools/run_eval_set.sh`; results: `docs/PAPER_OUTLINE.md` |
 | `Spot-test180-v0` | `slam_test/slam_test_env_cfg.py` |
 
 ### Isaac Lab 3.0 migration notes

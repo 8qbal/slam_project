@@ -1,6 +1,6 @@
 # Paper outline (draft)
 
-Working draft of our paper, a follow-up to the reproduced paper (`references/main.pdf`, Li & Jeong, IJCAS 2026). The
+Working draft of our paper. It builds on the reproduced paper (`references/main.pdf`, Li & Jeong, IJCAS 2026). The
 reasons behind each choice are in `docs/DESIGN_DECISIONS.md`; the experiment plan and open work are in
 `docs/ROADMAP.md`. Numbers marked **TBD** are not measured yet. Everything else comes from a run in this repo.
 
@@ -10,18 +10,16 @@ kept as the earlier result.
 
 ## Working title
 
-*Localization-aware hierarchical reinforcement learning for quadruped navigation with visual SLAM*
-(placeholder; the real title depends on which results hold up, see "Claims and status").
+*Hierarchical reinforcement learning for quadruped navigation with visual SLAM*
 
 ## One-paragraph pitch
 
-The reproduced paper runs a frozen low-level locomotion policy under a high-level navigation policy and measures the
-cost of putting ORB-SLAM3 and dense mapping in the loop. Its weak points are the ones it names itself: the policies
-saw little environment variety, and the high level was trained with perfect pose but evaluated with SLAM pose. We
-(1) rebuild the low level so it walks symmetrically and turns in place, (2) train the high level on random mazes
-instead of one fixed map, (3) replace ORB-SLAM3 by cuVSLAM where parallel training needs a tracker per environment,
-and (4) test whether a high level that sees tracking-quality signals learns to move differently when localization
-degrades.
+Navigation policies are often trained with perfect position, but on a robot the position comes from visual SLAM, which
+can drift or fail. We study this on Spot in Isaac Lab with two policies: a frozen low level that walks and a high level
+that navigates. We (1) rebuild the low level so it walks symmetrically and turns in place, (2) give the high level depth
+input and memory (LSTM) and train it on random mazes and warehouses, (3) run cuVSLAM during training, one tracker per
+environment, and (4) compare a high level trained with the true pose (A) with one trained with the cuVSLAM pose (B),
+both evaluated with the cuVSLAM pose.
 
 ## Claims and status
 
@@ -32,7 +30,7 @@ degrades.
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
 | C4 | A high level trained on one fixed map memorizes its route (Map A model: 100 % on Map A, 0 % on Map B). Random mazes train a policy that transfers: 100 % (fixed start) / 69-81 % (random start) on Map A, but only 20 % / 31-50 % on Map B | `Spot-Nav-Maze-v0`, E5 table below | measured (Oct setup); Map B not good enough. Current high level trains on mazes + warehouses, not yet run on Map A / B |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 on the same drive (APE 0.57 m vs 3.4-5.0 m, one drive on Map A) | `docs/cuvslam.md` | one drive only |
-| C6 | Tracking-quality inputs let the high level adapt when SLAM degrades (A / B / C comparison) | Oct: section "A / B / C, control A with the same budget"; Nov: section "A / B on warehouse + maze" | Oct (MLP): partly, C beats B in both seeds (50, 54 % vs 28, 0 % on Map B) but stays below the budget-matched GT control (79 %). Nov (LSTM): **open**, C not trained |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B on warehouse + maze" | **Open.** Oct (MLP) points the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed). Nov (LSTM): A is not yet evaluated with the cuVSLAM pose |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 contribution and depends on C4 (a high level that reaches the goal with ground-truth pose) and on cuVSLAM running
@@ -45,7 +43,7 @@ one tracker per training env (tested with 16 envs: works, 55 env-steps/s, 6.5 of
    C1-C6.
 2. **Related work.** Learned legged locomotion (see `references.bib`), symmetry in locomotion RL (Mittal et
    al., ICRA 2024: mirror loss), hierarchical navigation on a frozen low level, visual SLAM (ORB-SLAM3, cuVSLAM),
-   SLAM-aware or uncertainty-aware planning. Bibliography starts from `references/references.bib`.
+   navigation with SLAM in the loop. Bibliography starts from `references/references.bib`.
 3. **System.** Isaac Lab 3.0, Spot, cameras (depth for the low level, RGB-D / stereo for SLAM), ROS 2 bridge for
    ORB-SLAM3, in-process cuVSLAM, one diagram (`docs/SYSTEM.md`). Rates: physics 500 Hz, low level 25 Hz, high
    level 12.5 Hz.
@@ -59,11 +57,12 @@ one tracker per training env (tested with 16 envs: works, 55 env-steps/s, 6.5 of
    action and smoothing (Eq. 7), path-distance reward (ours), goal-distance curriculum, training on random mazes and
    warehouses, why not on the evaluation maps.
 6. **SLAM in the loop.** ORB-SLAM3 RGB-D and stereo (ROS 2), cuVSLAM stereo (in-process), reset between episodes,
-   pose-error measurement (evo), quality signals (tracking state, feature count).
+   pose-error measurement (evo), camera noise.
 7. **Experiments.** Setup (maps, start / goal, protocol of Table 9, hardware), E1-E6 below.
 8. **Results.** One subsection per experiment, tables and figures below.
 9. **Discussion and limitations.** Simulation only, one seed per policy, Map C and the training maze of the original
-   paper are lost, small number of trials, GT pose in training for conditions A, cuVSLAM and ORB-SLAM3 differ in more
+   paper are lost, small number of trials, GT pose in training for condition A, base velocity
+   taken from the simulator in both conditions, cuVSLAM and ORB-SLAM3 differ in more
    than the algorithm (inputs, loop closure, transport).
 10. **Conclusion and future work.**
 
@@ -76,7 +75,7 @@ one tracker per training env (tested with 16 envs: works, 55 env-steps/s, 6.5 of
 | E3 | Low level: symmetry and turning | walls terrain | plain / diagonal penalty / foot-duty penalty / mirror loss / + turn commands | foot duty, swing time, wz at vx 0 and 0.5 | done, one seed each |
 | E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | one drive, **more runs TBD** |
 | E5 | High level: training distribution | low level, PPO, reward | fixed Map A / random mazes | success, collisions, steps, time on A and B | first run done (table below); Map B fails |
-| E6 | High level: pose source (A / B / C) | low level, task, reward, budget | GT / SLAM / SLAM + quality inputs | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: A and B done, C **TBD** |
+| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: both trained, A not yet evaluated with cuVSLAM |
 | E7 | System load (paper Tables 7-8) | | RL / + VSLAM / + TSDF | FPS, CPU, RAM, disk | script exists, rerun with new policies |
 
 E5 protocol follows the reproduced paper's Table 9: one run per trial, 3000 high-level steps, a contact is counted
@@ -171,146 +170,94 @@ Reading:
   same starts. A success rate alone does not show good SLAM; the pose error must be reported with it.
 - The fixed-start ORB-SLAM3 result (A 0 %, B 100 %) was one sample. With random starts it is A 50 %, B 80 %, a different
   picture from the 5 near-identical runs, so fixed-start numbers must not be used alone.
-- For the A / B / C experiment: the cuVSLAM status flag was 1 in every step, also in the drifting runs, so a quality
-  signal has to come from more than `status`.
+- The cuVSLAM status flag was 1 in every step, also in the drifting runs: a returned pose does not show that tracking
+  is healthy.
 
-### Quality signals of cuVSLAM (E6, measured 2026-10-20)
+### A / B, first test (300 epochs, 2026-10-21)
 
-16 random-start runs per map with `nav_hall_racks`, cuVSLAM stereo, per-step trace
-(`eval_nav_protocol.py --trace_npz`, `scripts/tools/analyze_slam_quality.py`). Map B: 29 894 steps, mean error 5.1 m,
-54 % of the steps above 1.5 m; Map A: 5 886 steps, error 0.31 m, no step above 1.5 m. Score = AUROC over the Map A + B
-steps (0.5 = no information):
-
-| Signal | Error above 1.5 m now | Error grows by 0.5 m in the next 25 steps |
-| --- | --- | --- |
-| `status` (pose returned) | none: 1 in every step | none |
-| `num_features` | 0.61 | 0.78 |
-| `num_features`, mean of last 10 steps | 0.69 | 0.91 |
-| gap between odometry and loop-closure pose | 0.88 | 0.74 |
-| `track_time_ms` | 0.64 | 0.80 |
-
-Reading: the gap is the best sign that the pose is wrong now (healthy runs: gap about 0; wrong runs: median 0.85 m,
-90th percentile 10 m); the averaged feature count is the best early warning of drift. Limits: steps of one run are not
-independent, the scores pool all runs (a run that sits in a feature-poor corner counts many times), and the growth
-label is rare (3 % of the steps). So these are signs that the inputs carry information, not a proof that a policy can
-use them. Condition C gets three inputs: features, averaged features, gap (`mdp.slam_quality`).
-
-### A / B / C, first test (300 epochs, 2026-10-21)
-
-All three start from `nav_hall_racks` (epoch 7500); B and C train 300 more epochs in textured HallRacks worlds with one
-cuVSLAM stereo tracker per env (`Spot-Nav-HallRacks-cuVSLAM-v0`, `-Quality-v0`); A is `nav_hall_racks` itself (GT pose,
-no SLAM in training). Evaluation: cuVSLAM stereo pose, 16 random starts per map (same starts for all, seed 2), 3000
-steps, one seed per policy. "Error" = SLAM position error per run (m).
+Both start from `nav_hall_racks` (epoch 7500); B trains 300 more epochs in textured HallRacks worlds with one cuVSLAM
+stereo tracker per env (`Spot-Nav-HallRacks-cuVSLAM-v0`); A is `nav_hall_racks` itself (GT pose, no SLAM in training).
+Evaluation: cuVSLAM stereo pose, 16 random starts per map (same starts for both, seed 2), 3000 steps, one seed per
+policy. "Error" = SLAM position error per run (m).
 
 | Policy | Map | Success | Collisions (mean) | Steps of successful runs | Error mean / median | Runs with error above 1.5 m |
 | --- | --- | --- | --- | --- | --- | --- |
 | A: GT pose | A | 16/16 | 0 | 369 | 0.31 / 0.28 | 0/16 |
 | B: SLAM pose | A | 14/16 | 46 | 444 | 0.56 / 0.47 | 0/16 |
-| C: SLAM pose + quality | A | 14/16 | 70 | 562 | 0.45 / 0.38 | 0/16 |
 | A | B | 7/16 | 23 | 414 | 3.48 / 1.00 | 7/16 |
 | B | B | 3/16 | 117 | 386 | 5.35 / 2.58 | 10/16 |
-| C | B | 7/16 | 167 | 440 | 0.67 / 0.28 | 3/16 |
 
 Reading (a first test, not a result):
 
 - Training with SLAM in the loop (B) did not help in 300 epochs: slightly worse than A on both maps. The difference
-  between 3/16, 7/16 and 7/16 is within what 16 runs and one seed can give.
-- C keeps the tracker healthier on Map B: 3 of 16 runs drift above 1.5 m (A: 7, B: 10) and the mean error is 0.67 m
-  (A 3.5, B 5.4). Success does not rise because most Map B failures are the rack (C has 167 collisions there).
-  This fits "quality inputs change how the robot moves so that tracking stays good", but it is one seed and one
-  300-epoch run; it needs the longer run and more seeds before it is a claim.
+  between 3/16 and 7/16 is within what 16 runs and one seed can give.
 - The first B attempt (plain grey worlds) failed because cuVSLAM could not track there: median pose error 8.8 m, 83 %
   of the steps above 1.5 m. With the marble texture: 0.23 m, 5 %. A condition-B experiment needs a world the SLAM can
   track in; check this first for any new training world.
 
-### A / B / C, final (epoch 8800, 2026-10-21)
+### A / B, final (epoch 8800, 2026-10-21)
 
-B and C trained 1300 epochs in total after `nav_hall_racks` (epoch 7500 -> 8800; B: 300 + 1000, C: 300 + 720 after a
-crash resumed from epoch 8080). A is `nav_hall_racks` unchanged. Evaluation: cuVSLAM stereo pose, random starts
-(+-0.5 m, +-0.5 rad), 3000 steps, evaluation seeds 2 and 3 (16 runs each). Three cells have 8 runs instead of 16 because
-the 16-env evaluation was killed by the kernel (out of memory, 15 GB laptop): the 8-run cells use different starts.
-Raw logs: `output/full_{A,B,C}/` (git-ignored).
+B trained 1300 epochs in total after `nav_hall_racks` (epoch 7500 -> 8800: 300 + 1000). A is `nav_hall_racks`
+unchanged. Evaluation: cuVSLAM stereo pose, random starts (+-0.5 m, +-0.5 rad), 3000 steps, evaluation seeds 2 and 3
+(16 runs each). A cell with 24 runs instead of 32 had one 16-env evaluation killed by the kernel (out of memory, 15 GB
+laptop) and repeated with 8 envs, so its starts differ. Raw logs: `output/full_{A,B}/` (git-ignored).
 
 | Policy | Map | Success (runs) | Collisions (mean) | Runs with SLAM error above 1.5 m | Median over runs of the per-run mean error (m) |
 | --- | --- | --- | --- | --- | --- |
 | A: GT pose in training | A | 31/32 (97 %) | 17 | 0/32 | 0.38 |
 | B: cuVSLAM pose | A | 32/32 (100 %) | 0 | 0/32 | 0.29 |
-| C: cuVSLAM pose + quality inputs | A | 29/32 (91 %) | 45 | 1/32 | 0.34 |
 | A | B | 11/24 (46 %) | 28 | 10/24 | 0.77 |
 | B | B | 9/32 (28 %) | 71 | 16/32 | 2.1 |
-| C | B | 12/24 (50 %) | 41 | 9/24 | 0.30 |
-
-Fisher exact test on the Map B success counts (runs of one policy share the starts, so p is only a rough guide):
-B vs C p = 0.11, A vs B p = 0.26, A vs C p = 1.0. None is below 0.05.
 
 Reading:
 
-- **Map A is solved by all three** (91-100 %), with SLAM errors of about 0.3 m. The 91 % of C is 3 failures out of 32
-  and not a difference worth a claim (p = 0.24 against B).
-- **Map B: training with SLAM and no quality signal (B) is the worst, 28 %**, and half of its runs drift above 1.5 m.
-  C is at the level of A (50 % vs 46 %) and has a median error of 0.30 m against 2.1 m for B (A: 0.77 m). So the quality inputs
-  remove the loss that SLAM-in-the-loop training caused, but **do not beat the GT-trained policy**.
-- The 300-epoch reading (C had clearly fewer drifting runs than A: 3/16 against 7/16) did not hold with more
-  training and more runs (C 9/24, A 10/24). Do not use the early numbers.
-- What the data can say: B vs C is suggestive (p = 0.11), one training seed each. What it cannot say: that C
-  beats A. Needed before a claim: 2-3 training seeds per condition, and the same number of runs in every cell.
-- Map B is limited by the rack for every policy (collisions 28-71), so Map B success mostly measures the rack, not SLAM.
+- **Map A is solved by both** (97 and 100 %), with SLAM errors of about 0.3 m.
+- **Map B: training with SLAM (B) is worse, 28 % against 46 %**, and half of its runs drift above 1.5 m (median error
+  2.1 m against 0.77 m). Fisher exact test on the success counts p = 0.26 (rough: runs of one policy share the starts),
+  one training seed each.
+- Map B is limited by the rack for every policy, so Map B success mostly measures the rack, not SLAM.
 
-### A / B / C, second training seed (seed 2, epoch 8800, 2026-10-22)
+### A / B, second training seed (seed 2, epoch 8800, 2026-10-22)
 
-B and C were trained again from `nav_hall_racks` with `--seed 2` (epoch 7500 -> 8800, same settings; C had one native
-Isaac Sim crash at epoch 8460 and resumed from the last checkpoint). Evaluation: cuVSLAM pose, 8 envs, random starts,
-evaluation seeds 2, 3, 4 (24 runs per cell). The GT control A with the same budget was trained afterwards (next section).
-Raw logs: `output/seed2_{B,C}/` (git-ignored).
+B was trained again from `nav_hall_racks` with `--seed 2` (epoch 7500 -> 8800, same settings). Evaluation: cuVSLAM
+pose, 8 envs, random starts, evaluation seeds 2, 3, 4 (24 runs per cell). The GT control A with the same budget was
+trained afterwards (next section). Raw logs: `output/seed2_B/` (git-ignored).
 
 | Policy | Map | Training seed 1 | Training seed 2 | Both seeds |
 | --- | --- | --- | --- | --- |
 | B: cuVSLAM pose | A | 32/32 | 22/24 (92 %) | 54/56 (96 %) |
-| C: + quality inputs | A | 29/32 | 24/24 (100 %) | 53/56 (95 %) |
 | A: GT pose (one seed) | A | 31/32 | - | 31/32 (97 %) |
 | B | B | 9/32 (28 %) | **0/24 (0 %)** | 9/56 (16 %) |
-| C | B | 12/24 (50 %) | 13/24 (54 %) | 25/48 (52 %) |
 | A (one seed) | B | 11/24 (46 %) | - | 11/24 (46 %) |
 
-Runs with SLAM error above 1.5 m on Map B: B 16/32 and 17/24 (59 % in all), C 9/24 and 4/24 (27 % in all).
-Median over runs of the per-run mean error on Map B (seed 2 only): B 4.6 m, C 0.28 m.
+Runs with SLAM error above 1.5 m on Map B: B 16/32 and 17/24 (59 % in all). Median over runs of the per-run mean error
+on Map B (seed 2): 4.6 m.
 
-Reading:
+Reading: Map A is solved by both policies. B's Map B result depends strongly on the training seed (28 % vs 0 %).
 
-- **The seed-1 pattern repeated.** On Map B, C stays at about 50 % (50 and 54 %) and B is far below (28 and 0 %). Map A
-  is solved by every policy.
-- B's Map B result depends strongly on the training seed (28 % vs 0 %); C's does not (50 vs 54 %). With two seeds per
-  condition this is a pattern, not yet a proof.
-- Fisher exact test on pooled Map B runs, B vs C: p = 0.0001. **Do not report this p.** Runs of one policy share the
-  policy and the map, so they are not independent; the independent unit is the training seed (2 per condition).
-- A third seed for all three conditions is still missing.
+### A / B, control A with the same budget (seed 2, 2026-10-23)
 
-### A / B / C, control A with the same budget (seed 2, 2026-10-23)
-
-The table above compared B and C (1300 extra epochs) with A at epoch 7500 (no extra epochs). The fair control is A
-fine-tuned for the same 1300 epochs with the ground-truth pose (`Spot-Nav-HallRacks-v0`, `--seed 2`, epoch 7500 -> 8800,
-reward 30.3). Evaluation: cuVSLAM pose, 8 envs, random starts, evaluation seeds 2, 3, 4 (24 runs per cell).
-Raw logs: `output/ctrl_A/` (git-ignored).
+The tables above compare B (1300 extra epochs) with A at epoch 7500 (no extra epochs). The fair control is A fine-tuned
+for the same 1300 epochs with the ground-truth pose (`Spot-Nav-HallRacks-v0`, `--seed 2`, epoch 7500 -> 8800, reward
+30.3). Evaluation: cuVSLAM pose, 8 envs, random starts, evaluation seeds 2, 3, 4 (24 runs per cell). Raw logs:
+`output/ctrl_A/` (git-ignored).
 
 | Policy (Map B) | Success | Runs with SLAM error above 1.5 m | Median of per-run mean error |
 | --- | --- | --- | --- |
 | A, epoch 7500 (no extra epochs) | 11/24 (46 %) | 10/24 | 0.77 m |
 | **A, +1300 epochs (control, seed 2)** | **19/24 (79 %)** | 2/24 | 0.28 m |
 | B, +1300 epochs (2 seeds) | 9/56 (16 %) | 33/56 | 4.6 m (seed 2) |
-| C, +1300 epochs (2 seeds) | 25/48 (52 %) | 13/48 | 0.28 m (seed 2) |
 
-Map A (+1300 epochs, GT): 20/24 (83 %); B 54/56 (96 %), C 53/56 (95 %).
+Map A (+1300 epochs): A 20/24 (83 %), B 54/56 (96 %).
 
-Reading (this replaces the earlier "C is at the level of A"):
+Reading:
 
-- **A had fewer epochs than B and C, so the first comparison was not fair.** With the same budget the GT-trained
-  policy rises from 46 % to 79 % on Map B. Part of what C gained over A in the earlier table was training time.
-- **What holds in both seeds:** B is the worst (28 % and 0 %); C is far above B (50 % and 54 %). Quality inputs recover a
-  large part of the loss from training with SLAM in the loop.
-- **What does not hold:** C does not reach the GT control (52 % vs 79 %; Fisher on pooled runs p = 0.12, rough, runs are
-  not independent). The honest statement is "C lies between B and the GT-trained policy".
-- Unit of evidence is the training seed: B and C have two, A with extra epochs has one. A third seed for each, with all
-  three trained with the same epochs, is the minimum before a claim.
+- **A had fewer epochs than B, so the first comparison was not fair.** With the same budget the GT-trained policy rises
+  from 46 % to 79 % on Map B.
+- **In this setup training with the SLAM pose was clearly worse than training with the true pose** on Map B (16 % vs
+  79 %).
+- Unit of evidence is the training seed: B has two, A with extra epochs has one. A third seed for each, with the same
+  epochs, is the minimum before a claim.
 - The GT-trained policy has few drifting runs on Map B (2/24) because its runs mostly succeed early; SLAM error is
   measured on the run, so a policy that finishes fast has less time to drift. Compare drift with this in mind.
 
@@ -323,39 +270,40 @@ mazes + warehouses, 16 envs, low level `walls_soft_mirror_turn`. Evaluation: `sc
 - A: `Spot-Nav-WarehouseMaze-Depth-v0` (GT pose, 14 inputs), run `2026-11-17_17-48-14`.
 - B: `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` (cuVSLAM pose, 14 inputs), to epoch 7500 (resumed several times,
   `output/train_logs/autoresume_B.log`), last run `2026-11-22_13-04-59`.
-- C: `Spot-Nav-WarehouseMaze-cuVSLAM-QualityDepth-v0` (17 inputs): **not trained**.
 
-| Policy | Epoch | Total | Maze (10) | Warehouse, jittered (9) | Warehouse, fixed (4) |
+| Policy (pose in this evaluation) | Epoch | Total | Maze (10) | Warehouse, jittered (9) | Warehouse, fixed (4) |
 | --- | --- | --- | --- | --- | --- |
-| A best (`policies/nav_lstm_ep7400`, `_ep7460`) | 7400, 7460 | 19/23 | 10 | 6 | 3 |
-| B | 4000 | 12/23 | 7 | 3 | 2 |
-| B | 5000 | 9/23 | 2 | 6 | 1 |
-| B | 6000 | 13/23 | 7 | 4 | 2 |
-| B | 6500 | 7/23 | 6 | 0 | 1 |
-| B | 7000 | 14/23 | 5 | 7 | 2 |
-| B best (only in `logs/`, not in `policies/`) | 7500 | 15/23 | 4 | 9 | 2 |
+| A best, **true pose** (`policies/nav_lstm_ep7400`, `_ep7460`) | 7400, 7460 | 19/23 | 10 | 6 | 3 |
+| B, cuVSLAM | 4000 | 12/23 | 7 | 3 | 2 |
+| B, cuVSLAM | 5000 | 9/23 | 2 | 6 | 1 |
+| B, cuVSLAM | 6000 | 13/23 | 7 | 4 | 2 |
+| B, cuVSLAM | 6500 | 7/23 | 6 | 0 | 1 |
+| B, cuVSLAM | 7000 | 14/23 | 5 | 7 | 2 |
+| B best, cuVSLAM (only in `logs/`, not in `policies/`) | 7500 | 15/23 | 4 | 9 | 2 |
 
 All A checkpoints evaluated (7000-10000, 8 of them): 6-19, mean about 14. B (6 checkpoints): 7-15, mean about 12.
-Scores swing between checkpoints, one run per case, one training seed: **no A vs B claim**. The A pick of 19/23 is a best
-of eight. Raw logs: `output/eval_lstm/`, `output/eval_lstm_B/` (git-ignored).
+**The rows are not a comparison under SLAM:** A was evaluated with the true pose, B with the cuVSLAM pose. A with the
+cuVSLAM pose is **TBD**. Also: scores swing between checkpoints, one run per case, one training seed. The A pick of
+19/23 is a best of eight. Raw logs: `output/eval_lstm/`, `output/eval_lstm_B/` (git-ignored).
 
 Videos (top view, seed 1 maze and warehouse, fixed start, 700 steps; git-ignored):
 `output/videos/lstm_{A_gt,B_cuvslam}_{maze1,warehouse1}.mp4`. Steps to the first arrival, read from the robot position in the video: maze A 239, B 561 (detour);
 warehouse A 359, B 353 (the fixed-start eval runs of this warehouse: 362 and 345).
 
-**Quality signals in these training worlds** (B epoch 7500, 15 runs, 9362 steps, `output/slam_quality_train/`, git-ignored):
+**cuVSLAM drift in these training worlds** (B epoch 7500, 15 runs, 9362 steps, no added noise,
+`output/slam_quality_train/`, git-ignored):
 
 | | Median pose error | 90th percentile | Max | Steps above 1.5 m |
 | --- | --- | --- | --- | --- |
 | Maze | 0.13 m | 0.50 m | 0.92 m | 0 % |
 | Warehouse | 0.23 m | 0.54 m | 2.81 m | 1.3 % |
 
-All steps above 1.5 m come from one run (`wh0_r1`). The odometry vs loop-closure gap exceeded 1 m for 57 steps (mean
-error there 2.71 m). Spearman with the pose error: gap 0.26, features 0.12. There is almost nothing for C to react to,
-so C trained in these worlds would likely match B.
+All steps above 1.5 m come from one run (`wh0_r1`). cuVSLAM hardly drifts in these worlds, so the pose source has
+little effect to show.
 
-**Open:** add camera noise so that cuVSLAM drifts, measure again with the same method, then train **both** B and C with
-that noise (about 3.5 days each).
+**Camera noise (being measured):** `eval_nav_protocol.py --cam_noise` (`CuVslamManagerCfg.image_noise_std`) adds
+Gaussian noise to the images cuVSLAM tracks. **Open:** choose a level, evaluate A and B with it, retrain B with it
+(about 3.5 days).
 
 ## Configuration summary
 
@@ -379,8 +327,8 @@ that noise (about 3.5 days each).
 | Item | Value | Source |
 | --- | --- | --- |
 | Rate, action | 12.5 Hz; vx 0-1 m/s, wz +-0.4 rad/s, EMA alpha 0.25 | paper Table 6, Eq. 7 |
-| Observation | 14 (A, B) or 17 (C): 9 base, then 3 quality inputs (C), then 5 depth sectors | `mdp/observations.py` |
-| Pose in training | A: ground truth + noise 0.01; B, C: cuVSLAM stereo, no added noise | `navigation_env_cfg.py` |
+| Observation | 14: 9 base, then 5 depth sectors. The base velocities come from the simulator in A and B | `mdp/observations.py` |
+| Pose in training | A: ground truth + noise 0.01; B: cuVSLAM stereo, no added noise | `navigation_env_cfg.py` |
 | Network | shared: [256, 128] ELU, LSTM 256 (layer norm), action and value heads | `rl_games_ppo_pathreward_lstm_cfg.yaml` |
 | PPO | rl_games a2c, lr 3e-4 constant, horizon 128, sequence 32, minibatch 512, 4 epochs, entropy 0.002, bounds loss 0.05, initial std 0.37 | same file |
 | Reward (ours) | +5 per metre of new best path distance, +10 success, -0.01 per step, -0.1 standing still, -0.05 action change, -0.3 body / leg contact, -5 fall | `RewardsPathCfg` |
@@ -428,7 +376,7 @@ that noise (about 3.5 days each).
 | Tab. 1 | Low-level reward: literal vs Isaac Lab | `docs/low_level_reward.md` |
 | Tab. 2 | Gait symmetry: duty per foot and turn rates for each policy | same |
 | Tab. 3 | High-level training distribution (E5): success, collisions, steps, time | table in the E5 section; Map B to redo |
-| Tab. 4 | A / B / C comparison (E6) | Oct study measured; Nov study waits for C |
+| Tab. 4 | A / B comparison (E6) | Oct study measured; Nov study waits for A with cuVSLAM and the camera noise |
 | Tab. 5 | System load (E7) | script exists |
 
 ## Order of work
@@ -440,12 +388,13 @@ that noise (about 3.5 days each).
    Map A.
 3. cuVSLAM with 16 envs: done, works (55 env-steps/s).
 4. SLAM in the loop for the finished high level (E4, then the pose-source part of E6).
-5. Oct study: B and C trained and evaluated on Map A / B (done).
+5. Oct study: B trained and evaluated on Map A / B against A (done).
    Nov study (current):
-   - A and B trained and evaluated (done).
-   - Add camera noise, measure the cuVSLAM drift again in the training worlds.
-   - Train B and C with the same noise, evaluate all with the 23-run set.
-   - More training seeds. Option, not tested: more trackers (`--num_envs` above 16; B and C must use the same number).
+   - A and B trained (done); B evaluated with cuVSLAM, A with the true pose (done).
+   - Camera noise: measure the cuVSLAM drift per noise level and choose one.
+   - Evaluate A and B with the cuVSLAM pose, without and with that noise (23-run set).
+   - Retrain B with the noise.
+   - More training seeds. Option, not tested: more trackers (`--num_envs` above 16).
 6. Write up; fill the TBD cells.
 
 ## Honest limits to state in the paper
@@ -454,7 +403,9 @@ that noise (about 3.5 days each).
   corridor map can serve as an out-of-distribution test instead.
 - One seed per policy. Differences between low-level variants smaller than a seed-to-seed spread are not claims.
 - Nov study: one training seed, one run per evaluation case, scores swing between checkpoints (A's 19/23 is the best of
-  eight), and the training worlds hardly make cuVSLAM drift.
+  eight), the training worlds hardly make cuVSLAM drift without added noise, and A has not been run with cuVSLAM yet.
+- The high level reads its base velocity from the simulator, so a policy with memory could partly make up for a wrong
+  SLAM pose.
 - Fixed start and a deterministic policy make repeated trials nearly identical; report random-start runs too.
 - The high-level reward and the maze are ours; the original paper gives neither.
 - cuVSLAM and ORB-SLAM3 are compared on one drive so far.

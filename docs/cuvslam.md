@@ -7,11 +7,12 @@ odometry jumped metres on single frames (frame check 2).
 
 ## Current use (Nov 2026)
 
-- The current high level trains with cuVSLAM stereo in the loop (`Spot-Nav-WarehouseMaze-cuVSLAM-{Depth,QualityDepth}-v0`):
-  one tracker per env, 16 envs, no added pose noise. B (`-cuVSLAM-Depth`) is trained, C (`-cuVSLAM-QualityDepth`) is not.
+- The current high level (`Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0`, condition B) trains with cuVSLAM stereo in the
+  loop: one tracker per env, 16 envs, no added pose noise.
 - B at epoch 7500: median pose error 0.13 m (maze) and 0.23 m (warehouse), with almost no drift
-  (`docs/PAPER_OUTLINE.md`). So C's quality inputs have little to react to yet.
-- Next: add camera noise (type and amount not decided), measure the drift again, then train B and C with the same noise.
+  (`docs/PAPER_OUTLINE.md`).
+- Camera noise: `CuVslamManagerCfg.image_noise_std` adds Gaussian noise (0-255 scale) to the images the trackers get
+  (`eval_nav_protocol.py --cam_noise`). Off by default; the level is being measured.
 
 ## Same input as ORB-SLAM3
 
@@ -32,7 +33,6 @@ odometry jumped metres on single frames (frame check 2).
 | `source/spot_vslam/spot_vslam/envs/rl_env.py` | new optional manager `cfg.cuvslam`, updated every step like `cfg.ros2` / `cfg.slam_subscriber` |
 | `tasks/navigation/mdp/observations.py` | `robot_pose(pose_source="slam")` reads `env.slam_res` (cuVSLAM) and falls back to `env.orb_slam_res` (ORB-SLAM3) |
 | `tasks/navigation/config/spot/navigation_env_cfg.py` | `Spot-Nav-Map{A,B}-cuVSLAM-Play-v0`: Play with cuVSLAM instead of ROS 2 / ORB-SLAM3 |
-| `tasks/navigation/mdp/observations.py` | `slam_quality`: the 3 quality inputs of condition C |
 | `scripts/slam/benchmark_slam.py` | offline benchmark on recorded data, writes TUM trajectories for evo |
 | `output/slam_benchmark/` | benchmark results (git-ignored) |
 
@@ -45,7 +45,7 @@ Per step, for each env whose SLAM camera produced a new frame:
 1. Take RGB (uint8, 240x320x3) and depth (float metres → uint16 millimetres, `depth_scale_factor = 1000`; NaN / inf
    → 0 = no depth) from the camera tensor.
 2. `pose_estimate, slam_pose = tracker.track(timestamp_ns, [rgb], depths=[depth])`, timestamp = sim time in ns.
-3. Write `env.slam_res`, the same keys as `env.orb_slam_res` plus the quality signals:
+3. Write `env.slam_res`, the same keys as `env.orb_slam_res` plus a few extras:
 
 | Key | Shape | Meaning |
 | --- | --- | --- |

@@ -11,7 +11,7 @@ of section 5; see `docs/SYSTEM.md`):
 | | Task | Policy | Reward |
 | --- | --- | --- | --- |
 | Low level | `Spot-Paper-v0` (`tasks/locomotion/config/spot/paper_env_cfg.py`) | 353-dim obs (80x60 depth), [512, 256, 128] ELU | Table 3 weights, Isaac Lab Spot functions + Eq. 5 wall (`docs/low_level_reward.md`) |
-| High level (current, Nov 2026) | `Spot-Nav-WarehouseMaze-*` (`tasks/navigation/`), `SPOT_VSLAM_HL_LSTM=1` | 14 / 17 inputs (pose, goal, velocity, quality, depth sectors), [256, 128] + LSTM 256 | path-distance progress + success, standing, action-change, contact and fall costs (ours) |
+| High level (current, Nov 2026) | `Spot-Nav-WarehouseMaze-*` (`tasks/navigation/`), `SPOT_VSLAM_HL_LSTM=1` | 14 inputs (pose, goal, velocity, depth sectors), [256, 128] + LSTM 256 | path-distance progress + success, standing, action-change, contact and fall costs (ours) |
 
 Rules for every experiment: change one thing at a time. Keep the low-level policy, task, rewards and training
 budget fixed unless that is what is being tested. Compare policies under the same evaluation (same maps, start/goal,
@@ -26,13 +26,14 @@ SLAM system, commanded speed).
 | 3 | Low level: depth noise | reward, PPO, terrain | without / with depth noise | 1 |
 | 4 | SLAM: ORB-SLAM3 vs. cuVSLAM (± IMU / Kalman filter) | recorded data, policy | SLAM system | 2, 3 |
 | 5 | High level with different SLAM | low level, high level, maps | GT / ORB-SLAM3 / cuVSLAM / cuVSLAM + IMU | 4 |
-| 6 | High level: tracking quality (A/B/C) | low level, task, reward, budget | pose source, quality inputs | 5 |
+| 6 | High level: pose source in training (A/B) | low level, task, reward, budget | GT / cuVSLAM | 5 |
 
 Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman filter / IMU → 3; 4 depth noise → 1;
-5 tracking signals → 5; 6 goal observation → 0 (done); 7 hopping gait → 1.
+5 tracking signals → 5 (dropped 2026-11-30); 6 goal observation → 0 (done); 7 hopping gait → 1.
 
-**Next steps (current work):** add camera noise → measure cuVSLAM drift again → train B and C with the same noise →
-evaluate with `run_eval_set.sh`. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
+**Next steps (current work):** measure cuVSLAM drift under camera noise → evaluate A and B with the cuVSLAM pose,
+without and with that noise → retrain B with it. Details at the end of section 5. Sections 0-4 are earlier work and the
+wider backlog.
 
 ## 0. Baseline, up to E0 (done)
 
@@ -152,19 +153,17 @@ Same low level, same high level (condition A), same maps (A, B) and start/goal.
 - [ ] Measure per pose source: success %, collisions, steps, time (Table 9), pose error (evo), tracking failures,
       latency, CPU/GPU/RAM (Tables 7-8).
 
-## 5. Tracking quality in the high level (proposal item 5; paper comparison 6, main experiment)
+## 5. Training with SLAM in the loop (paper comparison 6, main experiment)
 
-Question: can the robot learn to change how it moves when localization becomes unreliable?
+Question: does a high level trained with the SLAM pose navigate better under SLAM than one trained with the true pose?
 
-- [x] Define each quality signal carefully: tracking state (cuVSLAM `track()` valid/lost), number of tracked
-      features, and what each one does and doesn't tell us (a returned pose is not always healthy tracking; feature
-      count alone is not a confidence measure).
-- [x] Tracking-quality observation terms in `tasks/navigation/mdp/observations.py`.
+The tracking-quality inputs (condition C, proposal item 5) were dropped from the paper on 2026-11-30. Their code and
+task ids remain in the repo.
+
 - [x] Many envs with SLAM in the loop need one tracker per env (easier with in-process cuVSLAM).
-- [x] Train three high-level policies with the same low level, task, reward and budget (Oct 2026 study, MLP; the
-      current LSTM C is not trained, see the end of this section):
-  - [x] A: GT pose, no quality inputs (section 1's retrained high level): `policies/nav_hall_racks`, control `ctrl_A` with B/C's budget (`docs/PAPER_OUTLINE.md`).
-  - [x] B (done 2026-10-21, results in `docs/PAPER_OUTLINE.md` "A / B / C, final"): SLAM pose, no quality inputs (`pose_source="slam"`, with cuVSLAM). Task `Spot-Nav-HallRacks-cuVSLAM-v0`
+- [x] Train two high-level policies with the same low level, task and reward (Oct 2026 study, MLP):
+  - [x] A: GT pose (section 1's retrained high level): `policies/nav_hall_racks`, control `ctrl_A` with B's budget (`docs/PAPER_OUTLINE.md`).
+  - [x] B (done 2026-10-21, results in `docs/PAPER_OUTLINE.md` "A / B, final"): SLAM pose (`pose_source="slam"`, with cuVSLAM). Task `Spot-Nav-HallRacks-cuVSLAM-v0`
         (2026-10-20): HallRacks worlds, one cuVSLAM stereo tracker per env (16), fine-tuned from `policies/nav_hall_racks`
         (epoch 7500). Smoke test: 5 epochs run, 62 fps (about 18 s per epoch, 2.4x slower than without SLAM), reward
         -2 -> 29 (GT run: 32-35). First test: 300 epochs (`--max_iterations 7800`, about 1.5 h), then Table 9 with
@@ -172,27 +171,25 @@ Question: can the robot learn to change how it moves when localization becomes u
         **First attempt failed (2026-10-20):** 300 epochs in the plain grey worlds gave Map A 7/16, Map B 4/16 (A policy
         with cuVSLAM: 16/16, 7/16), and the policy also failed with GT pose. Cause: cuVSLAM could not track the plain
         grey, dark walls (median error 8.8 m, 83 % of the steps above 1.5 m), so B trained on a wrong pose. Fix: textured
-        terrain and light in the B / C training tasks (median 0.23 m, 5 % above 1.5 m); GT tasks are unchanged.
-  - [x] C (done 2026-10-21): SLAM pose + quality inputs. Task `Spot-Nav-HallRacks-cuVSLAM-Quality-v0` (12-dim: B's 9 + features, averaged
-        features, odometry vs loop-closure gap; chosen from the measurement in `docs/PAPER_OUTLINE.md`, "Quality
-        signals"). Start from the A checkpoint widened with zeros: `scripts/tools/extend_checkpoint_obs.py
-        policies/nav_hall_racks/model.pth output/checkpoints/nav_hall_racks_12in.pth --extra 3`, so it behaves as A at
-        epoch 7500 and B and C get the same budget.
-- [x] Evaluate A, B, C with the same SLAM system and scenarios (cuVSLAM, 2 evaluation seeds; 1 training seed each, see PAPER_OUTLINE). A vs. B = training with SLAM; B vs. C = quality inputs.
-- [x] (2026-10-26, B only; C has no quality inputs without cuVSLAM: `docs/EVAL_2026-10-26.md` sections 4-5) Also evaluate B and C (trained with cuVSLAM) with ORB-SLAM3 poses (`-Play` / `-Stereo-Play`) and with GT poses, no
-      retraining: does a policy trained on one SLAM carry over to another? ORB-SLAM3 is not used for training: it
-      runs as one ROS 2 process for one robot, so it cannot give each of the parallel envs its own tracker.
+        terrain and light in the B training task (median 0.23 m, 5 % above 1.5 m); GT tasks are unchanged.
+- [x] Evaluate A and B with the same SLAM system and scenarios (cuVSLAM, see PAPER_OUTLINE).
+- [x] (2026-10-26) Also evaluate B with ORB-SLAM3 poses (`-Play` / `-Stereo-Play`) and with GT poses, no retraining
+      (`docs/EVAL_2026-10-26.md` sections 4-5): does a policy trained on one SLAM carry over to another? ORB-SLAM3 is not
+      used for training: it runs as one ROS 2 process for one robot, so it cannot give each of the parallel envs its own
+      tracker.
 
 **Follow-up (Nov 2026), warehouse + maze worlds with an LSTM high level** (`docs/PAPER_OUTLINE.md`, "A / B on warehouse +
 maze"):
 
-- [x] A (GT pose) trained and saved: `policies/nav_lstm_ep7400` / `_ep7460`, 19/23.
-- [x] B (cuVSLAM) trained to epoch 7500: 15/23, checkpoint only in `logs/`.
-- [x] Quality signals measured in the training worlds: cuVSLAM almost never drifts there.
-- [ ] Add camera noise, measure the drift again.
-- [ ] Train B and C with that noise, evaluate with the 23-run set.
+- [x] A (GT pose) trained and saved: `policies/nav_lstm_ep7400` / `_ep7460`, 19/23 with the true pose.
+- [x] B (cuVSLAM) trained to epoch 7500: 15/23 with cuVSLAM, checkpoint only in `logs/`.
+- [x] cuVSLAM drift measured in the training worlds: it almost never drifts there.
+- [x] Camera noise option (`eval_nav_protocol.py --cam_noise`, `CuVslamManagerCfg.image_noise_std`).
+- [ ] Measure the drift per noise level and choose one.
+- [ ] Evaluate A and B with the cuVSLAM pose, without and with that noise (23-run set).
+- [ ] Retrain B with the noise.
 - [ ] More training seeds.
-- [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16; B and C must use the same number).
+- [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
 
 ## Engineering backlog
 
@@ -213,7 +210,7 @@ maze"):
       warehouse directly; left as it is.
 - [x] Lighting measured 2026-10-25 (one SLAM frame after 30 steps): `Spot-test180-v0` (dome 3000) mean grey 162, Map A Play
       (sky light 750 + warehouse lights) mean 112; 0.0 % pixels at 250 or above in both, 0.0-0.1 % at 10 or below. No clipping, so no
-      change (B / C were trained and evaluated under this light).
+      change (B was trained and evaluated under this light).
 - [x] Map A shows sky in the SLAM camera: not a missing roof (`warehouse.usd` has a roof and 9 m walls facing in);
   the SLAM camera's far clip was 10 m, so the far walls and the roof were cut. SLAM cameras now clip at 100 m
   (`SLAM_PINHOLE_CFG`; rl_vslam_v0 keeps 10 m). Earlier frame checks and replays used the 10 m clip.
