@@ -8,8 +8,7 @@ export SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth
 CURRENT HIGH LEVEL (LSTM, warehouse + maze, Nov 2026). SPOT_VSLAM_HL_LSTM=1 is required.
 ------------------------------------------------------------------------------
   A  policies/nav_lstm_ep7400/model.pth   (and nav_lstm_ep7460)   GT pose, 14 inputs
-  B  logs/rl_games/spot_navigation_ppo/2026-11-22_13-04-59/nn/last_spot_navigation_ppo_ep_7500_rew_44.48715.pth
-     cuVSLAM pose, 14 inputs (only on this machine, not in policies/)
+  B  policies/nav_lstm_cuvslam_ep7500/model.pth                   cuVSLAM pose, 14 inputs
 TASK = Spot-Nav-<SmallMaze|Warehouse>-<GT|cuVSLAM>-Depth-Play-v0
 World layout: SPOT_VSLAM_MAZE_SEED=<n>, SPOT_VSLAM_WAREHOUSE_SEED=<n>, SPOT_VSLAM_WAREHOUSE_LATERAL=<0|1>
 
@@ -19,8 +18,12 @@ SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras 
 
 # B: watch in a window
 SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras --viz kit \
-  --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 \
-  --checkpoint logs/rl_games/spot_navigation_ppo/2026-11-22_13-04-59/nn/last_spot_navigation_ppo_ep_7500_rew_44.48715.pth
+  --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 --checkpoint policies/nav_lstm_cuvslam_ep7500/model.pth
+
+# One cuVSLAM run with camera noise (Warehouse tasks: SPOT_VSLAM_WAREHOUSE_SEED)
+SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_MAZE_SEED=1 uv run --no-sync python scripts/tools/eval_nav_protocol.py \
+  --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 --checkpoint policies/nav_lstm_cuvslam_ep7500/model.pth \
+  --num_envs 1 --max_steps 900 --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed 1 --cam_noise 5
 
 # 23-run check (about 40 min). POSE = GT | cuVSLAM
 SPOT_VSLAM_HL_LSTM=1 CKPT=policies/nav_lstm_ep7400/model.pth POSE=GT bash scripts/tools/run_eval_set.sh

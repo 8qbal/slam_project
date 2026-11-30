@@ -18,6 +18,7 @@ The `rl_vslam_v0` policies were removed on 2026-10-26 (commit `ea31fd0`, tag `ba
 | `nav_hall_racks/` | `nav_hall` fine-tuned with open racks in 40 % of the hall doorways (walk under them) | `Spot-Nav-HallRacks-v0` | `2026-10-19_11-52-33`, ep 5300 → 7500 |
 | `nav_lstm_ep7400/` | high level with LSTM (`SPOT_VSLAM_HL_LSTM=1`), GT pose + depth, path-distance reward, goal curriculum; eval set 19 / 23 (maze 10/10, warehouse jitter 6/9, fixed 3/4). Neighbour checkpoints vary 13-19, so treat as one lucky pick | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7400 (resumed at 6000 from `2026-11-17_10-46-39`) |
 | `nav_lstm_ep7460/` | same run, ep 7460; eval set 19 / 23 (same split) | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7460 |
+| `nav_lstm_cuvslam_ep7500/` | high level with LSTM trained on the cuVSLAM pose (condition B); eval set 15 / 23 with cuVSLAM (maze 4/10, warehouse jitter 9/9, fixed 2/4); 10 / 15 both without and with camera noise 5 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `2026-11-22_13-04-59`, ep 7500 (resumed several times) |
 | `high_level_paper_sb3/` | SB3 high level (9-dim obs with goal), trained on an older paper low level, before 2026-10-07 | `Spot-Paper-high-level-Map{A,B}-*` | `output/checkpoints/high_level_paper/high_level_policy.zip` |
 
 Each low-level folder has `model.pth` (rl_games) and the run's `agent.yaml` / `env.yaml`. Use them as
@@ -39,4 +40,5 @@ e0ff24a78f1236fd3f1d56529d232912f1c02d2289c81dc0de21cb566e341626  nav_hall/model
 87394652ebe14c66595b1373d9e422ca5524188fb6000ed35dc5d4ca05ff1274  nav_hall_racks/model.pth
 6dcf0becfcb0586fdf6d11cf6ad768b01aab5a8003045f49292d913454ad9cbd  nav_lstm_ep7400/model.pth
 e91c11d18e51c4b0fc9774f43c99ec33927f869c184a415520f43e757edf0614  nav_lstm_ep7460/model.pth
+8d159137f441b251265b11579b8b23777c2b8e1e01fdd5255fc01b9e3faf5cbd  nav_lstm_cuvslam_ep7500/model.pth
 ```

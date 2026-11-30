@@ -34,8 +34,9 @@ The paper version is what the repo holds: low level `Spot-Paper-*` (`locomotion/
 
 **Current work (Nov 2026):** the high level `Spot-Nav-WarehouseMaze-*` with `SPOT_VSLAM_HL_LSTM=1` (14 inputs with
 depth sectors, LSTM, path reward, random mazes + warehouses). The paper compares A (trained on the GT pose) with B
-(trained on the cuVSLAM pose), both evaluated with cuVSLAM. Both are trained; next is camera noise, A under cuVSLAM,
-and retraining B. Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
+(trained on the cuVSLAM pose), both evaluated with cuVSLAM. First result (2026-11-30, 15 runs): without noise
+A 11/15, B 10/15; at camera noise 5 A 3/15, B 10/15. Next: confirm on the 23-run set and with a second seed.
+Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
 9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
 
 Paper maps (`PAPER_MAPS` in `assets/maps.py`; each map has one fixed start and goal, never random goals):

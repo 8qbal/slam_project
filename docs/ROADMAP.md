@@ -31,9 +31,8 @@ SLAM system, commanded speed).
 Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman filter / IMU → 3; 4 depth noise → 1;
 5 tracking signals → 5 (dropped 2026-11-30); 6 goal observation → 0 (done); 7 hopping gait → 1.
 
-**Next steps (current work):** measure cuVSLAM drift under camera noise → evaluate A and B with the cuVSLAM pose,
-without and with that noise → retrain B with it. Details at the end of section 5. Sections 0-4 are earlier work and the
-wider backlog.
+**Next steps (current work):** confirm the first A / B result under camera noise (full 23-run set, a second training
+seed of B), then write up. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
 
 ## 0. Baseline, up to E0 (done)
 
@@ -182,13 +181,14 @@ task ids remain in the repo.
 maze"):
 
 - [x] A (GT pose) trained and saved: `policies/nav_lstm_ep7400` / `_ep7460`, 19/23 with the true pose.
-- [x] B (cuVSLAM) trained to epoch 7500: 15/23 with cuVSLAM, checkpoint only in `logs/`.
+- [x] B (cuVSLAM) trained to epoch 7500: 15/23 with cuVSLAM, saved as `policies/nav_lstm_cuvslam_ep7500`.
 - [x] cuVSLAM drift measured in the training worlds: it almost never drifts there.
 - [x] Camera noise option (`eval_nav_protocol.py --cam_noise`, `CuVslamManagerCfg.image_noise_std`).
-- [ ] Measure the drift per noise level and choose one.
-- [ ] Evaluate A and B with the cuVSLAM pose, without and with that noise (23-run set).
-- [ ] Retrain B with the noise.
-- [ ] More training seeds.
+- [x] (2026-11-30) Noise level chosen: 5.
+- [x] (2026-11-30) A and B with the cuVSLAM pose, 15 runs: no noise 11/15 and 10/15, noise 5: 3/15 and 10/15.
+- [ ] The same on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
+- [ ] More training seeds (B first).
+- [ ] Optional: retrain B with the noise (about 3.5 days; B already holds up without it).
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
 
 ## Engineering backlog

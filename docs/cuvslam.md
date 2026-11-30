@@ -12,7 +12,8 @@ odometry jumped metres on single frames (frame check 2).
 - B at epoch 7500: median pose error 0.13 m (maze) and 0.23 m (warehouse), with almost no drift
   (`docs/PAPER_OUTLINE.md`).
 - Camera noise: `CuVslamManagerCfg.image_noise_std` adds Gaussian noise (0-255 scale) to the images the trackers get
-  (`eval_nav_protocol.py --cam_noise`). Off by default; the level is being measured.
+  (`eval_nav_protocol.py --cam_noise`). Off by default. At level 5 the tracker never lost the pose but drifted (B's
+  runs: median error 0.39 m maze, 1.20 m warehouse). A / B results: `docs/PAPER_OUTLINE.md`.
 
 ## Same input as ORB-SLAM3
 

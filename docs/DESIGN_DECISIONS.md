@@ -72,8 +72,8 @@ guess are listed again at the end. Outline of the paper: `docs/PAPER_OUTLINE.md`
 
 | Item | Problem | What would settle it |
 | --- | --- | --- |
-| Nov A / B scores | A's 19/23 is the best of 8 checkpoints; one training seed, one run per case | More seeds and repeated runs |
-| Training worlds for A / B | cuVSLAM hardly drifts there (median 0.13-0.23 m), so the pose source has little effect to show | Camera noise, then evaluate A and B with it |
+| Nov A / B scores | A's 19/23 is the best of 8 checkpoints; one training seed, one run per case (also for the camera-noise result) | More seeds and repeated runs |
+| Training worlds for A / B | cuVSLAM hardly drifts there (median 0.13-0.23 m); A and B differ only with added Gaussian camera noise (level 5) | Other noise levels or kinds of degradation (blur, low light) |
 | Base velocity from the simulator | The high level reads vx, vy, wz from the simulator, so a policy with memory could partly make up for a wrong SLAM pose | Take them from SLAM or add noise, or state it as a limit |
 | Rack opening (0.86-1.26 m between the posts) | Guess. Map B's posts are 0.2 m wide with 0.6 m between them, so ours are looser; the racks policy sticks inside Map B's rack (9 of 9 failed runs) | A tight-rack version (0.6-1.1 m, 0.2 m posts) fine-tuned from `nav_hall_racks` |
 | Maze and hall parameters (cell size, openings, doorway width, shelves, goal distance) | Picked by guess. Both transfer to Map A (69-81 % random start) and not to Map B (31-50 %); the hall version, built to look like the maps, did not help B | Done: 9 of 11 failed Map B runs end stuck in the center shelf at the y = 3 doorway. `Shelf_1` is an open rack (boards from z = 0.96 m, upright frames every 4 m), so the route goes under it. Next world version needs racks like that, or Map B becomes an out-of-distribution test |
