@@ -18,7 +18,7 @@ The `rl_vslam_v0` policies were removed on 2026-10-26 (commit `ea31fd0`, tag `ba
 | `nav_hall_racks/` | `nav_hall` fine-tuned with open racks in 40 % of the hall doorways (walk under them) | `Spot-Nav-HallRacks-v0` | `2026-10-19_11-52-33`, ep 5300 → 7500 |
 | `nav_lstm_ep7400/` | high level with LSTM (`SPOT_VSLAM_HL_LSTM=1`), GT pose + depth, path-distance reward, goal curriculum; eval set 19 / 23 (maze 10/10, warehouse jitter 6/9, fixed 3/4). Neighbour checkpoints vary 13-19, so treat as one lucky pick | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7400 (resumed at 6000 from `2026-11-17_10-46-39`) |
 | `nav_lstm_ep7460/` | same run, ep 7460; eval set 19 / 23 (same split) | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7460 |
-| `nav_lstm_cuvslam_ep7500/` | high level with LSTM trained on the cuVSLAM pose (condition B); eval set 15 / 23 with cuVSLAM (maze 4/10, warehouse jitter 9/9, fixed 2/4); 10 / 15 both without and with camera noise 5 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `2026-11-22_13-04-59`, ep 7500 (resumed several times) |
+| `nav_lstm_cuvslam_ep7500/` | high level with LSTM trained on the cuVSLAM pose (condition B); eval set 15 / 23 with cuVSLAM (maze 4/10, warehouse jitter 9/9, fixed 2/4); with cuVSLAM on 15 runs: 10 without camera noise, 10 at noise 5, 4 at noise 15 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `2026-11-22_13-04-59`, ep 7500 (resumed several times) |
 | `high_level_paper_sb3/` | SB3 high level (9-dim obs with goal), trained on an older paper low level, before 2026-10-07 | `Spot-Paper-high-level-Map{A,B}-*` | `output/checkpoints/high_level_paper/high_level_policy.zip` |
 
 Each low-level folder has `model.pth` (rl_games) and the run's `agent.yaml` / `env.yaml`. Use them as
