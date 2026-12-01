@@ -46,6 +46,9 @@ class CuVslamManagerCfg:
     """Gaussian pixel noise (standard deviation on the 0-255 scale) added to every image cuVSLAM tracks, drawn
     separately per camera, to make it drift. The cameras' own buffers are not changed. 0 = off."""
 
+    noise_seed: int | None = None
+    """Seed of the image noise. None = the env seed. Set it to draw another noise sequence for the same start."""
+
 
 class CuVslamManager:
     """One cuVSLAM tracker per env, fed with every new frame of the SLAM camera.
@@ -80,7 +83,8 @@ class CuVslamManager:
             )
         self.rig = self._make_rig()
         # own generator: the noise must not shift the global random stream (start poses, goals)
-        self.noise_rng = torch.Generator(device=self.device).manual_seed(env.cfg.seed or 0)
+        seed = (env.cfg.seed or 0) if cfg.noise_seed is None else cfg.noise_seed
+        self.noise_rng = torch.Generator(device=self.device).manual_seed(seed)
         self.trackers: list[cuvslam.Tracker | None] = [None] * self.num_envs
 
         self.pose_xyyaw = torch.zeros(self.num_envs, 3, device=self.device)

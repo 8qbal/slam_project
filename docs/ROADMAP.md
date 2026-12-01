@@ -31,8 +31,8 @@ SLAM system, commanded speed).
 Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman filter / IMU → 3; 4 depth noise → 1;
 5 tracking signals → 5 (dropped 2026-11-30); 6 goal observation → 0 (done); 7 hopping gait → 1.
 
-**Next steps (current work):** the A / B result under camera noise is mixed: check noise 5 with other noise sequences,
-then retrain B with camera noise. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
+**Next steps (current work):** the A / B result under camera noise is mixed: repeat it on new worlds, then retrain B
+with camera noise. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
 
 ## 0. Baseline, up to E0 (done)
 
@@ -186,7 +186,8 @@ maze"):
 - [x] Camera noise option (`eval_nav_protocol.py --cam_noise`, `CuVslamManagerCfg.image_noise_std`).
 - [x] (2026-11-30) A and B with the cuVSLAM pose, 15 runs, A vs B: no noise 11/15 vs 10/15, noise 5: 3/15 vs
       10/15, noise 15: 6/15 vs 4/15. Mixed: no robust advantage of B.
-- [ ] Noise 5 again with other noise sequences.
+- [x] (2026-11-30) Noise 5 with three noise sequences: A 11/45, B 22/45; 9 of the 11 extra successes from one world.
+- [ ] The comparison on new worlds (maze and warehouse seeds 11-20, noise 0 and 5).
 - [ ] Retrain B with camera noise (about 3.5 days), then compare A and B again.
 - [ ] The comparison on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
 - [ ] More training seeds (B first).

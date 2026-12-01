@@ -20,7 +20,8 @@ SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras 
 SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/play.py --cameras --viz kit \
   --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 --checkpoint policies/nav_lstm_cuvslam_ep7500/model.pth
 
-# One cuVSLAM run with camera noise (Warehouse tasks: SPOT_VSLAM_WAREHOUSE_SEED)
+# One cuVSLAM run with camera noise (Warehouse tasks: SPOT_VSLAM_WAREHOUSE_SEED). --noise_seed <n> = another noise
+# sequence with the same start (default: --run_seed)
 SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_MAZE_SEED=1 uv run --no-sync python scripts/tools/eval_nav_protocol.py \
   --task Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0 --checkpoint policies/nav_lstm_cuvslam_ep7500/model.pth \
   --num_envs 1 --max_steps 900 --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed 1 --cam_noise 5

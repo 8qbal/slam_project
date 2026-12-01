@@ -110,7 +110,8 @@ The two rows use different pose sources, so they do **not** compare A with B. Sa
 | A: GT pose in training | 11/15 | 3/15 | 6/15 |
 | B: cuVSLAM pose in training | 10/15 | 10/15 | 4/15 |
 
-Mixed: B is ahead only at noise 5 (one training seed, one run per start); details in `docs/PAPER_OUTLINE.md`.
+Mixed: B is ahead only at noise 5 (22 vs 11 of 45 over three noise sequences, mostly from one maze). One training
+seed and five worlds; details in `docs/PAPER_OUTLINE.md`.
 
 **Earlier study (Oct 2026):** MLP high level on halls with racks, paper maps A and B, cuVSLAM pose, random starts,
 1300 extra epochs from `nav_hall_racks`. B has two training seeds, A has one.
