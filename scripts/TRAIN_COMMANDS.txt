@@ -27,6 +27,9 @@ export SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth
 SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-Depth-v0 --cameras --max_iterations 7500
 # B (cuVSLAM). Done once without camera noise: policies/nav_lstm_cuvslam_ep7500
 SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0 --cameras --num_envs 16 --max_iterations 7500
+# B with camera noise 5 on the cuVSLAM images (about 4.5 days with restarts). Auto-resume script (git-ignored):
+# output/train_logs/autoresume_noise5.sh; it runs this command and resumes it from the latest checkpoint.
+SPOT_VSLAM_HL_LSTM=1 uv run --no-sync python scripts/rl_games/train.py --task Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0 --cameras --num_envs 16 --max_iterations 7500
 # The cuVSLAM runs take days and have stopped midway before: resume from the last nn/last_*.pth with --checkpoint.
 - Training curves: uv run --no-sync tensorboard --logdir logs/rl_games
 

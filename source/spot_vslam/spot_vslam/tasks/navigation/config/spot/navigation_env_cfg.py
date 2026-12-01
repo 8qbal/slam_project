@@ -518,6 +518,16 @@ class SpotNavigationWarehouseMazeCuVslamDepthEnvCfg(_DepthSectorsMixin, SpotNavi
 
 
 @configclass
+class SpotNavigationWarehouseMazeCuVslamNoiseDepthEnvCfg(SpotNavigationWarehouseMazeCuVslamDepthEnvCfg):
+    """``Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0``: as ``-cuVSLAM-Depth``, with Gaussian noise (standard
+    deviation 5 on the 0-255 scale) on the images cuVSLAM tracks, so that the training pose drifts."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.cuvslam.image_noise_std = 5.0
+
+
+@configclass
 class SpotNavigationWarehouseMazeCuVslamQualityDepthEnvCfg(
     _DepthSectorsMixin, _CuVslamQualityMixin, SpotNavigationWarehouseMazeCuVslamEnvCfg
 ):

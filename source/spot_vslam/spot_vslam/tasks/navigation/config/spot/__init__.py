@@ -95,6 +95,7 @@ for _id, _cfg in (
     ("Spot-Nav-HallRacks-Depth-v0", "SpotNavigationHallRacksDepthEnvCfg"),  # GT pose + 5 depth sectors (14-dim)
     ("Spot-Nav-WarehouseMaze-Depth-v0", "SpotNavigationWarehouseMazeDepthEnvCfg"),  # path reward, warehouse + maze
     ("Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0", "SpotNavigationWarehouseMazeCuVslamDepthEnvCfg"),
+    ("Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0", "SpotNavigationWarehouseMazeCuVslamNoiseDepthEnvCfg"),
     ("Spot-Nav-WarehouseMaze-cuVSLAM-QualityDepth-v0", "SpotNavigationWarehouseMazeCuVslamQualityDepthEnvCfg"),
     ("Spot-Nav-HallRacks-cuVSLAM-Depth-v0", "SpotNavigationHallRacksCuVslamDepthEnvCfg"),  # cuVSLAM + depth (14)
     ("Spot-Nav-HallRacks-cuVSLAM-QualityDepth-v0", "SpotNavigationHallRacksCuVslamQualityDepthEnvCfg"),  # (17)

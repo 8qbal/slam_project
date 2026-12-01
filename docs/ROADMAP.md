@@ -189,7 +189,8 @@ maze"):
 - [x] (2026-11-30) Noise 5 with three noise sequences: A 11/45, B 22/45; 9 of the 11 extra successes from one world.
 - [x] (2026-12-01) 20 new worlds (maze and warehouse seeds 11-20), A vs B: no noise 13/20 vs 14/20, noise 5: 8/20 vs
       10/20. No clear difference.
-- [ ] Retrain B with camera noise 5 (about 4.5 days with restarts), then compare A and B again. Checkpoint rule, set
+- [ ] Retrain B with camera noise 5 (`Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0`, otherwise as B; about 4.5
+      days with restarts), then compare A and B again. Checkpoint rule, set
       before training: do not pick the checkpoint on seeds 11-20. Take epoch 7500, or pick on the first five worlds at
       noise 5; then run seeds 11-20 once, without noise and at noise 5.
 - [ ] The comparison on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
