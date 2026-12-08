@@ -36,7 +36,8 @@ The paper version is what the repo holds: low level `Spot-Paper-*` (`locomotion/
 depth sectors, LSTM, path reward, random mazes + warehouses). The paper compares A (trained on the GT pose) with B
 (trained on the cuVSLAM pose), both evaluated with cuVSLAM. Result so far (2026-11-30, 15 runs, A vs B) is mixed:
 no noise 11 vs 10, camera noise 5: 3 vs 10, noise 15: 6 vs 4; noise 5 over three sequences 11 vs 22 of 45, mostly one
-maze. On 20 new worlds: no noise 13 vs 14, noise 5: 8 vs 10 of 20. Next: retrain B with noise.
+maze. On 20 new worlds: no noise 13 vs 14, noise 5: 8 vs 10 of 20. B retrained with camera noise 5 (2026-12-08,
+`policies/nav_lstm_cuvslam_noise5_ep7500`) is worse: 11 and 4 of 20 (epochs 7400 / 7460: 8 and 3 / 8 and 1).
 Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
 9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
 

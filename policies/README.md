@@ -19,6 +19,7 @@ The `rl_vslam_v0` policies were removed on 2026-10-26 (commit `ea31fd0`, tag `ba
 | `nav_lstm_ep7400/` | high level with LSTM (`SPOT_VSLAM_HL_LSTM=1`), GT pose + depth, path-distance reward, goal curriculum; eval set 19 / 23 (maze 10/10, warehouse jitter 6/9, fixed 3/4). Neighbour checkpoints vary 13-19, so treat as one lucky pick | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7400 (resumed at 6000 from `2026-11-17_10-46-39`) |
 | `nav_lstm_ep7460/` | same run, ep 7460; eval set 19 / 23 (same split) | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7460 |
 | `nav_lstm_cuvslam_ep7500/` | high level with LSTM trained on the cuVSLAM pose (condition B); eval set 15 / 23 with cuVSLAM (maze 4/10, warehouse jitter 9/9, fixed 2/4); with cuVSLAM on 15 runs: 10 without camera noise, 10 at noise 5, 4 at noise 15 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `2026-11-22_13-04-59`, ep 7500 (resumed several times) |
+| `nav_lstm_cuvslam_noise5_ep7500/` | high level with LSTM trained on the cuVSLAM pose with camera noise 5 on the SLAM images (condition B, noise 5); final epoch 7500 (the rule set before training; `spot_navigation_ppo.pth` of the run is the best-reward checkpoint and was not used); eval on 20 new worlds (seeds 11-20) with cuVSLAM: 11 / 20 without camera noise, 4 / 20 at noise 5 (A: 13 and 8, B: 14 and 10), so not better than B | `Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0` | `nav_lstm_cuvslam_noise5_1` ... `_12` (restarted 11 times from the latest checkpoint after crashes, from scratch on 2026-12-01), ep 7500 |
 | `high_level_paper_sb3/` | SB3 high level (9-dim obs with goal), trained on an older paper low level, before 2026-10-07 | `Spot-Paper-high-level-Map{A,B}-*` | `output/checkpoints/high_level_paper/high_level_policy.zip` |
 
 Each low-level folder has `model.pth` (rl_games) and the run's `agent.yaml` / `env.yaml`. Use them as
@@ -41,4 +42,5 @@ e0ff24a78f1236fd3f1d56529d232912f1c02d2289c81dc0de21cb566e341626  nav_hall/model
 6dcf0becfcb0586fdf6d11cf6ad768b01aab5a8003045f49292d913454ad9cbd  nav_lstm_ep7400/model.pth
 e91c11d18e51c4b0fc9774f43c99ec33927f869c184a415520f43e757edf0614  nav_lstm_ep7460/model.pth
 8d159137f441b251265b11579b8b23777c2b8e1e01fdd5255fc01b9e3faf5cbd  nav_lstm_cuvslam_ep7500/model.pth
+99ce274d4c85e8dadc950af13c6325ea13b6b0b7ee409a411ba3a51a6efc0f10  nav_lstm_cuvslam_noise5_ep7500/model.pth
 ```

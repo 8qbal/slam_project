@@ -31,8 +31,9 @@ SLAM system, commanded speed).
 Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman filter / IMU → 3; 4 depth noise → 1;
 5 tracking signals → 5 (dropped 2026-11-30); 6 goal observation → 0 (done); 7 hopping gait → 1.
 
-**Next steps (current work):** the A / B result under camera noise is mixed (five worlds and 20 new worlds): retrain B
-with camera noise. Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
+**Next steps (current work):** the A / B result under camera noise is mixed (five worlds and 20 new worlds), and B
+retrained with camera noise 5 is worse than A and B (2026-12-08). Open: a second training seed, the full 23-run set.
+Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
 
 ## 0. Baseline, up to E0 (done)
 
@@ -189,10 +190,11 @@ maze"):
 - [x] (2026-11-30) Noise 5 with three noise sequences: A 11/45, B 22/45; 9 of the 11 extra successes from one world.
 - [x] (2026-12-01) 20 new worlds (maze and warehouse seeds 11-20), A vs B: no noise 13/20 vs 14/20, noise 5: 8/20 vs
       10/20. No clear difference.
-- [ ] Retrain B with camera noise 5 (`Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0`, otherwise as B; about 4.5
-      days with restarts), then compare A and B again. Checkpoint rule, set
-      before training: do not pick the checkpoint on seeds 11-20. Take epoch 7500, or pick on the first five worlds at
-      noise 5; then run seeds 11-20 once, without noise and at noise 5.
+- [x] (2026-12-08) Retrain B with camera noise 5 (`Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0`, otherwise as B;
+      7500 epochs in 7 days, 12 launches), evaluated on seeds 11-20 under the rule set before training: epoch 7500, not
+      picked on seeds 11-20; epochs 7400 and 7460 added afterwards as a spread only. Success of 20 without noise / at noise
+      5: epoch 7500 11 / 4, 7400 8 / 3, 7460 8 / 1; A 13 / 8, B 14 / 10. Worse than A and B at both levels
+      (`policies/nav_lstm_cuvslam_noise5_ep7500`, `docs/PAPER_OUTLINE.md` "B trained with camera noise 5").
 - [ ] The comparison on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
 - [ ] More training seeds (B first).
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).

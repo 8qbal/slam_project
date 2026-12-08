@@ -30,7 +30,7 @@ both evaluated with the cuVSLAM pose.
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
 | C4 | A high level trained on one fixed map memorizes its route (Map A model: 100 % on Map A, 0 % on Map B). Random mazes train a policy that transfers: 100 % (fixed start) / 69-81 % (random start) on Map A, but only 20 % / 31-50 % on Map B | `Spot-Nav-Maze-v0`, E5 table below | measured (Oct setup); Map B not good enough. Current high level trains on mazes + warehouses, not yet run on Map A / B |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 on the same drive (APE 0.57 m vs 3.4-5.0 m, one drive on Map A) | `docs/cuvslam.md` | one drive only |
-| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. B trained with camera noise 5 is worse than both on these worlds (11/20 and 4/20 at epoch 7500; 8 and 3 at 7400; 8 and 1 at 7460). Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 contribution and depends on C4 (a high level that reaches the goal with ground-truth pose) and on cuVSLAM running
@@ -75,7 +75,7 @@ one tracker per training env (tested with 16 envs: works, 55 env-steps/s, 6.5 of
 | E3 | Low level: symmetry and turning | walls terrain | plain / diagonal penalty / foot-duty penalty / mirror loss / + turn commands | foot duty, swing time, wz at vx 0 and 0.5 | done, one seed each |
 | E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | one drive, **more runs TBD** |
 | E5 | High level: training distribution | low level, PPO, reward | fixed Map A / random mazes | success, collisions, steps, time on A and B | first run done (table below); Map B fails |
-| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: A / B at camera noise 0 / 5 / 15 on five worlds and 0 / 5 on 20 new worlds, mixed; B trained with noise and more seeds **TBD** |
+| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: A / B at camera noise 0 / 5 / 15 on five worlds and 0 / 5 on 20 new worlds, mixed; B trained with noise 5 done (worse than A and B on the 20 new worlds); more seeds **TBD** |
 | E7 | System load (paper Tables 7-8) | | RL / + VSLAM / + TSDF | FPS, CPU, RAM, disk | script exists, rerun with new policies |
 
 E5 protocol follows the reproduced paper's Table 9: one run per trial, 3000 high-level steps, a contact is counted
@@ -394,6 +394,41 @@ B = `policies/nav_lstm_cuvslam_ep7500`. Raw data (git-ignored): `output/new_worl
 Why is not known. B was trained with cuVSLAM almost without drift (median 0.13-0.23 m), which may be the reason it does
 not cope with drift (not tested).
 
+### B trained with camera noise 5 (2026-12-08)
+
+`Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0`: the same as B (task, reward, budget 7500 epochs, 16 envs, from scratch),
+but the cuVSLAM images get Gaussian noise of 5 (0-255 scale) in training; the `env.yaml` / `agent.yaml` of the two runs differ
+only in `image_noise_std: 5`. The run (`nav_lstm_cuvslam_noise5_1` ... `_12`, 2026-12-01 to 12-07) was restarted 11 times
+from the latest checkpoint (9 Isaac Sim crashes with exit code 139, one OOM kill, one hang that was killed by hand).
+
+Evaluation: the same 20 worlds and protocol as above (seeds 11-20, one jittered start each, 900 steps, cuVSLAM pose,
+noise seed = world seed), run once each. Checkpoint rule, set before training: epoch 7500, not picked on seeds 11-20.
+Epochs 7400 and 7460 were added afterwards, only to show how much the result depends on the epoch. B-noise5 = `policies/nav_lstm_cuvslam_noise5_ep7500`;
+raw data (git-ignored): `output/new_worlds_b5/` (7500), `output/new_worlds_b5_ep7400/`, `output/new_worlds_b5_ep7460/`.
+
+| Success | A | B | B-noise5, epoch 7400 | epoch 7460 | **epoch 7500** |
+| --- | --- | --- | --- | --- | --- |
+| No noise, maze (10) | 6 | 7 | 4 | 6 | 5 |
+| No noise, warehouse (10) | 7 | 7 | 4 | 2 | 6 |
+| **No noise, total** | **13/20** | **14/20** | **8/20** | **8/20** | **11/20** |
+| Noise 5, maze (10) | 2 | 7 | 2 | 1 | 2 |
+| Noise 5, warehouse (10) | 6 | 3 | 1 | 0 | 2 |
+| **Noise 5, total** | **8/20** | **10/20** | **3/20** | **1/20** | **4/20** |
+
+Reading: **training B with noise 5 did not help; it was worse than A and B in all three checkpoints, also at noise 5.**
+
+- At noise 5 only 1-4 of 20 worlds succeed (A 8, B 10); without noise 8-11 (A 13, B 14).
+- Against B (exact McNemar, one run per world, not corrected for 12 comparisons): epoch 7500 is not significant
+  (p = 0.38 without noise, 0.15 at noise 5); epochs 7400 and 7460 are in 3 of 4 cases (without noise p = 0.03 / 0.07, at noise 5 p = 0.04 / 0.004).
+  Against A: p = 0.06-0.62 without noise, 0.02-0.22 at noise 5.
+- The three checkpoints are neighbours of one run, so they show the spread of that run, not three samples. Worlds that
+  no B-noise5 checkpoint reaches: 7 of 20 without noise, 14 of 20 at noise 5.
+- The cause is not known. Not tested: a second training seed, other noise levels in training, mixing clean and noisy
+  episodes.
+
+Limits: one training seed, one run per world, so this does not show that training with noise hurts, only that this run
+did not help.
+
 ## Configuration summary
 
 ### Low level (`Spot-Paper-WallsSoftMirrorTurn-v0`, `policies/walls_soft_mirror_turn/`)
@@ -465,7 +500,7 @@ not cope with drift (not tested).
 | Tab. 1 | Low-level reward: literal vs Isaac Lab | `docs/low_level_reward.md` |
 | Tab. 2 | Gait symmetry: duty per foot and turn rates for each policy | same |
 | Tab. 3 | High-level training distribution (E5): success, collisions, steps, time | table in the E5 section; Map B to redo |
-| Tab. 4 | A / B comparison (E6) | Oct study measured; Nov study: five-world and 20-world results (mixed), B trained with noise and seeds **TBD** |
+| Tab. 4 | A / B comparison (E6) | Oct study measured; Nov study: five-world and 20-world results (mixed), B trained with noise 5 (worse, three checkpoints), more seeds **TBD** |
 | Tab. 5 | System load (E7) | script exists |
 
 ## Order of work
@@ -483,7 +518,8 @@ not cope with drift (not tested).
    - A and B compared with cuVSLAM at camera noise 0, 5 and 15, 15 runs (done): mixed.
    - Noise 5 repeated with two more noise sequences (done): B 22/45 vs A 11/45, mostly from one world.
    - The same comparison on 20 new worlds (done): A 8/20, B 10/20 at noise 5.
-   - Retrain B with camera noise 5, then compare again. Then a second training seed.
+   - Retrain B with camera noise 5, then compare again (done 2026-12-08: worse than A and B, section "B trained with
+     camera noise 5"). Open: a second training seed.
    - Option, not tested: more trackers (`--num_envs` above 16).
 6. Write up; fill the TBD cells.
 
