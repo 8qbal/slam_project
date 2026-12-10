@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The "20 new worlds" evaluation (docs/PAPER_OUTLINE.md): small maze and warehouse, seeds 11-20, cuVSLAM pose, one
+# jittered start per world (--run_seed 1, the same for every policy), 900 steps, camera noise 0 and 5 (noise seed =
+# world seed). 40 runs, about 2 h. Needs SPOT_VSLAM_HL_LSTM=1 policies.
+#
+#   bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> <out dir> <label>
+#
+# Results: <out dir>/results.log, one line "<label> s<noise> <world><seed>: PROTO RESULT ...". Safe to start again:
+# finished runs are skipped; a run without a result is tried up to 3 times; 15 min timeout per run.
+# SEEDS="11" or SIGMAS="0" limit the runs (for a quick check).
+cd "$(dirname "$0")/../.." || exit 1
+CK=${1:?checkpoint}
+O=${2:?out dir}
+L=${3:?label}
+[ -f "$CK" ] || { echo "no checkpoint $CK"; exit 1; }
+export SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_LOW_LEVEL_CKPT=${SPOT_VSLAM_LOW_LEVEL_CKPT:-policies/walls_soft_mirror_turn/model.pth}
+mkdir -p "$O"; touch "$O/results.log"; echo "$CK" > "$O/checkpoint_$L.txt"
+for seed in ${SEEDS:-11 12 13 14 15 16 17 18 19 20}; do
+  for world in maze wh; do
+    case $world in
+      maze) task=Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_MAZE_SEED ;;
+      wh) task=Spot-Nav-Warehouse-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_WAREHOUSE_SEED ;;
+    esac
+    for sigma in ${SIGMAS:-0 5}; do
+      key="$L s$sigma $world$seed:"
+      grep -q "^$key PROTO RESULT" "$O/results.log" && continue
+      line=
+      for try in 1 2 3; do
+        line=$(env $var=$seed timeout 900 uv run --no-sync python scripts/tools/eval_nav_protocol.py --task $task \
+          --num_envs 1 --max_steps 900 --checkpoint "$CK" --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed 1 \
+          --cam_noise $sigma --noise_seed $seed --trace_npz "$O/${L}_s${sigma}_$world$seed.npz" 2>&1 \
+          | grep -E "PROTO (RESULT|SLAM)" | tr '\n' ' ')
+        [ -n "$line" ] && break
+        echo "$(date '+%m-%d %H:%M') $key no result, try $try" >> "$O/retries.log"
+      done
+      echo "$key ${line:-NO RESULT}" | tee -a "$O/results.log"
+    done
+  done
+done
+echo "ALLDONE $L" | tee -a "$O/results.log"

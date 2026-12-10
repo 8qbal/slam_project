@@ -196,7 +196,11 @@ maze"):
       5: epoch 7500 11 / 4, 7400 8 / 3, 7460 8 / 1; A 13 / 8, B 14 / 10. Worse than A and B at both levels
       (`policies/nav_lstm_cuvslam_noise5_ep7500`, `docs/PAPER_OUTLINE.md` "B trained with camera noise 5").
 - [ ] The comparison on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
-- [ ] More training seeds (B first).
+- [ ] Second training seed for A and B (asked by Jaesik, 2026-12-10), rules set before training
+      (`docs/PAPER_OUTLINE.md` "Second training seed"): seed 43, epoch 7500 for both, the same 20 worlds and starts
+      (`scripts/tools/eval_new_worlds.sh`), noise 0 and 5. Train one after the other with
+      `scripts/tools/train_autoresume.sh`, with nothing else on the GPU (a second GPU job made cuVSLAM fail to start:
+      `CUSOLVER_STATUS_INTERNAL_ERROR`).
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
 
 ## Engineering backlog

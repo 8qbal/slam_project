@@ -30,7 +30,7 @@ both evaluated with the cuVSLAM pose.
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
 | C4 | A high level trained on one fixed map memorizes its route (Map A model: 100 % on Map A, 0 % on Map B). Random mazes train a policy that transfers: 100 % (fixed start) / 69-81 % (random start) on Map A, but only 20 % / 31-50 % on Map B | `Spot-Nav-Maze-v0`, E5 table below | measured (Oct setup); Map B not good enough. Current high level trains on mazes + warehouses, not yet run on Map A / B |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 on the same drive (APE 0.57 m vs 3.4-5.0 m, one drive on Map A) | `docs/cuvslam.md` | one drive only |
-| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. B trained with camera noise 5 is worse than both on these worlds (11/20 and 4/20 at epoch 7500; 8 and 3 at 7400; 8 and 1 at 7460). Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. B trained with camera noise 5 is worse than both on these worlds (11/20 and 4/20 at epoch 7500; 8 and 3 at 7400; 8 and 1 at 7460). One training run per policy, so an observation, not a general rule; a second seed (43) is planned Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 contribution and depends on C4 (a high level that reaches the goal with ground-truth pose) and on cuVSLAM running
@@ -379,6 +379,10 @@ B = `policies/nav_lstm_cuvslam_ep7500`. Raw data (git-ignored): `output/new_worl
 | No noise | 6 | 7 | **13/20** | 7 | 7 | **14/20** |
 | Noise 5 | 2 | 6 | **8/20** | 7 | 3 | **10/20** |
 
+- An observation from one training run per policy, not a general rule: B (trained with the SLAM pose) did not
+  consistently beat A (trained with the true pose). At noise 5 B did better in the mazes (7 vs 2 of 10) and worse in
+  the warehouses (3 vs 6 of 10). A second training seed is planned to see whether this repeats (section "Second
+  training seed").
 - No clear difference between A and B. At noise 5, B alone succeeds in 6 worlds and A alone in 4 (exact McNemar
   p = 0.75; one run per world).
 - Five of the 20 worlds are failed by both policies with and without noise.
@@ -428,6 +432,25 @@ Reading: **training B with noise 5 did not help; it was worse than A and B in al
 
 Limits: one training seed, one run per world, so this does not show that training with noise hurts, only that this run
 did not help.
+
+### Second training seed (planned 2026-12-10, set before training)
+
+Asked by Jaesik: retrain A and B with a new training seed, choose the checkpoint in advance, and test both on the same
+20 layouts with the same starts and goals, to see whether the pattern above repeats.
+
+- Training seed 43 for both (the first runs used 42). Same tasks, reward, 16 envs and budget as before:
+  A = `Spot-Nav-WarehouseMaze-Depth-v0`, run name `nav_lstm_gt_s43`; B = `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0`,
+  run name `nav_lstm_cuvslam_s43`. Both with `--max_iterations 7500` (the first A ran with 10000; the learning rate
+  is constant, so this only sets where training stops).
+- Checkpoint: epoch 7500 for both, fixed now. No other epoch is used to pick; other epochs may only be shown as a spread.
+- Evaluation: `scripts/tools/eval_new_worlds.sh`, the protocol of "A / B on 20 new worlds": maze and warehouse seeds
+  11-20, `--run_seed 1` (the same jittered start for every policy; checked: the start distance to the goal matches to
+  1 cm in all 10 runs of each world), 900 steps, cuVSLAM pose, camera noise 0 and 5, noise seed = world seed.
+  Exact McNemar test, A vs B, per noise level.
+- The seed sets network init and PPO sampling. The training worlds are drawn without a seed (Isaac Lab terrain seed is
+  `None`), so every run, the first A and B included, saw different random worlds.
+- The question is whether the seed-42 pattern repeats: B not better than A overall, and at noise 5 B better in the
+  mazes and worse in the warehouses. Two seeds still show only whether it repeats, not a general rule.
 
 ## Configuration summary
 

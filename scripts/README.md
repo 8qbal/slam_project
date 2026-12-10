@@ -59,6 +59,13 @@ bash scripts/tools/run_system_load_test.sh   # Tables 7-8: FPS, CPU, RAM, disk f
 python scripts/tools/summarize_system_load.py output/system_load_test   # re-print Tables 7-8
 ```
 
+LSTM high level (A / B): long training with automatic restarts, and the 20-new-worlds evaluation (40 runs, ~2 h).
+
+```bash
+TASK=Spot-Nav-WarehouseMaze-Depth-v0 NAME=nav_lstm_gt_s43 SEED=43 bash scripts/tools/train_autoresume.sh
+bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_s43 A43
+```
+
 ## Folders
 
 | Folder | What |
