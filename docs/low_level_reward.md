@@ -201,7 +201,7 @@ Results: full cross table in `docs/EVAL_2026-10-26.md` (section 1). Earlier numb
 
 ## Limp: uneven trot diagonals (2026-10-14)
 
-All four paper-version policies (paper reproduce, WallsSoft, Rough, WallsSoftNoise) limp: at 0.5 m/s FL and HR are on
+All four paper-version policies (paper settings, WallsSoft, Rough, WallsSoftNoise) limp: at 0.5 m/s FL and HR are on
 the ground 73-82 % of the cycle and carry 100-150 N, FR and HL only 19-28 % and 30-45 N. The hind left leg stamps down
 for ~0.12 s every ~0.45 s (its knee action has a second bump inside the swing), which shows as the leg twitching. The
 gait reward does not see it: it only asks one diagonal to be up while the other is down, so 75/25 earns it in full

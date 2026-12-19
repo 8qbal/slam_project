@@ -1,8 +1,7 @@
 # References
 
 - `main.pdf` — Y.-H. Li and J. Jeong, *System-Level Performance Analysis of Visual SLAM and Reinforcement
-  Learning Integration for Quadruped Navigation*, IJCAS (preprint, 2026). This is the paper this project
-  implements.
+  Learning Integration for Quadruped Navigation*, draft (2026, not yet published). The project uses it as a reference.
 - `references.bib` — the paper's own entry plus its 24 references, keeping the paper's numbering [1]–[24].
 
 ## Paper settings and where they live in the code

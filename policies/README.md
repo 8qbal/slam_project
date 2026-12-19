@@ -6,7 +6,7 @@ The `rl_vslam_v0` policies were removed on 2026-10-26 (commit `ea31fd0`, tag `ba
 
 | Folder | Policy | Task | Source run, epoch |
 | --- | --- | --- | --- |
-| `paper_isaaclab_reward_reproduce/` | paper reproduction (Table 3 weights on Isaac Lab's Spot rewards) | `Spot-Paper-v0` | `2026-10-08_11-08-43`, ep 20000 |
+| `paper_isaaclab_reward_reproduce/` | reference settings (Table 3 weights on Isaac Lab's Spot rewards) | `Spot-Paper-v0` | `2026-10-08_11-08-43`, ep 20000 |
 | `walls_soft/` | WallsSoft, the main low level | `Spot-Paper-WallsSoft-v0` | `2026-10-12_12-50-26`, ep 14000 |
 | `rough/` | Rough terrain | `Spot-Paper-Rough-v0` | `2026-10-12_18-25-42`, ep 12000 |
 | `walls_soft_noise/` | WallsSoft + noise on every sensor | `Spot-Paper-WallsSoftNoise-v0` | `2026-10-13_11-29-20`, ep 14000 |
@@ -20,6 +20,8 @@ The `rl_vslam_v0` policies were removed on 2026-10-26 (commit `ea31fd0`, tag `ba
 | `nav_lstm_ep7460/` | same run, ep 7460; eval set 19 / 23 (same split) | `Spot-Nav-WarehouseMaze-Depth-v0` | `2026-11-17_17-48-14`, ep 7460 |
 | `nav_lstm_cuvslam_ep7500/` | high level with LSTM trained on the cuVSLAM pose (condition B); eval set 15 / 23 with cuVSLAM (maze 4/10, warehouse jitter 9/9, fixed 2/4); with cuVSLAM on 15 runs: 10 without camera noise, 10 at noise 5, 4 at noise 15 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `2026-11-22_13-04-59`, ep 7500 (resumed several times) |
 | `nav_lstm_cuvslam_noise5_ep7500/` | high level with LSTM trained on the cuVSLAM pose with camera noise 5 on the SLAM images (condition B, noise 5); final epoch 7500 (the rule set before training; `spot_navigation_ppo.pth` of the run is the best-reward checkpoint and was not used); eval on 20 new worlds (seeds 11-20) with cuVSLAM: 11 / 20 without camera noise, 4 / 20 at noise 5 (A: 13 and 8, B: 14 and 10), so not better than B | `Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0` | `nav_lstm_cuvslam_noise5_1` ... `_12` (restarted 11 times from the latest checkpoint after crashes, from scratch on 2026-12-01), ep 7500 |
+| `nav_lstm_gt_s43_ep7500/` | A with training seed 43 (as `nav_lstm_ep7400`, `--max_iterations 7500`); epoch 7500 set before training; 20 new worlds with cuVSLAM: 6 / 20 without camera noise, 7 / 20 at noise 5, fails every warehouse (also with the GT pose) | `Spot-Nav-WarehouseMaze-Depth-v0` | `nav_lstm_gt_s43_1`, ep 7500 (2026-12-10, no restart) |
+| `nav_lstm_cuvslam_s43_ep7500/` | B with training seed 43; epoch 7500 set before training; 20 new worlds with cuVSLAM: 16 / 20 without camera noise, 7 / 20 at noise 5 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | `nav_lstm_cuvslam_s43_1` ... `_9` (restarted 8 times after crashes, from 2026-12-13), ep 7500 |
 | `high_level_paper_sb3/` | SB3 high level (9-dim obs with goal), trained on an older paper low level, before 2026-10-07 | `Spot-Paper-high-level-Map{A,B}-*` | `output/checkpoints/high_level_paper/high_level_policy.zip` |
 
 Each low-level folder has `model.pth` (rl_games) and the run's `agent.yaml` / `env.yaml`. Use them as
@@ -43,4 +45,6 @@ e0ff24a78f1236fd3f1d56529d232912f1c02d2289c81dc0de21cb566e341626  nav_hall/model
 e91c11d18e51c4b0fc9774f43c99ec33927f869c184a415520f43e757edf0614  nav_lstm_ep7460/model.pth
 8d159137f441b251265b11579b8b23777c2b8e1e01fdd5255fc01b9e3faf5cbd  nav_lstm_cuvslam_ep7500/model.pth
 99ce274d4c85e8dadc950af13c6325ea13b6b0b7ee409a411ba3a51a6efc0f10  nav_lstm_cuvslam_noise5_ep7500/model.pth
+c61ce1b1965df021114311e2977371834338ef4d1fb1f16f0a931752b66e492b  nav_lstm_gt_s43_ep7500/model.pth
+820e8e442055ed713c68c1ee7551a175930a4ab47b984740509c2ec9857e8277  nav_lstm_cuvslam_s43_ep7500/model.pth
 ```

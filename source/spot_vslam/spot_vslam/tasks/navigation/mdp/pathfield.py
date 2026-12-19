@@ -95,9 +95,7 @@ class PathField:
             n4 = torch.minimum(
                 torch.minimum(p[:, :-2, 1:-1], p[:, 2:, 1:-1]), torch.minimum(p[:, 1:-1, :-2], p[:, 1:-1, 2:])
             )
-            n8 = torch.minimum(
-                torch.minimum(p[:, :-2, :-2], p[:, :-2, 2:]), torch.minimum(p[:, 2:, :-2], p[:, 2:, 2:])
-            )
+            n8 = torch.minimum(torch.minimum(p[:, :-2, :-2], p[:, :-2, 2:]), torch.minimum(p[:, 2:, :-2], p[:, 2:, 2:]))
             new = torch.minimum(field, torch.minimum(n4 + d1, n8 + d2))
             new = torch.where(occ, torch.full_like(new, math.inf), new)
             if it % 25 == 24 and torch.equal(new, field):
@@ -143,7 +141,7 @@ class PathField:
         whether one exists."""
         n = len(start_w)
         a = torch.arange(angles, device=self.dev) * (2 * math.pi / angles) - math.pi
-        steps = (torch.arange(1, 17, device=self.dev) * 0.25)  # up to 4 m
+        steps = torch.arange(1, 17, device=self.dev) * 0.25  # up to 4 m
         direction = torch.stack([a.cos(), a.sin()], dim=-1)  # (A, 2)
         pts = start_w[:, None, None, :] + steps[None, None, :, None] * direction[None, :, None, :]  # (n, A, S, 2)
         j, i = self.cell(self.corner[row, col][:, None, None, :], pts)

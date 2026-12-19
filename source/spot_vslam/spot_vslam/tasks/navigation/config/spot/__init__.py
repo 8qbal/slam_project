@@ -120,7 +120,9 @@ for _id, _cfg in (
             + (
                 "rl_games_ppo_pathreward_lstm_cfg.yaml"  # recurrent policy; training AND evaluation need the same value
                 if os.environ.get("SPOT_VSLAM_HL_LSTM") == "1"
-                else "rl_games_ppo_pathreward_cfg.yaml" if "WarehouseMaze" in _id else "rl_games_ppo_cfg.yaml"
+                else "rl_games_ppo_pathreward_cfg.yaml"
+                if "WarehouseMaze" in _id
+                else "rl_games_ppo_cfg.yaml"
             ),
         },
     )

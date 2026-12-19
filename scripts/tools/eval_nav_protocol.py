@@ -33,10 +33,20 @@ p.add_argument("--jitter_xy", type=float, default=0.0, help="Play tasks: random 
 p.add_argument("--jitter_yaw", type=float, default=0.0, help="Play tasks: random start heading, +-rad around the goal")
 p.add_argument("--cam_noise", type=float, default=0.0, help="cuVSLAM tasks: Gaussian noise (0-255) on SLAM images")
 p.add_argument("--noise_seed", type=int, default=None, help="seed of --cam_noise (default: --run_seed)")
+p.add_argument(
+    "--video_dir",
+    default=None,
+    help="record as mp4 into this folder (needs moviepy<2, imageio-ffmpeg); changes the run",
+)
+p.add_argument("--eye", type=float, nargs=3, default=None, help="video camera position (x y z), world frame")
+p.add_argument("--lookat", type=float, nargs=3, default=None, help="video camera target (x y z)")
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
 a.enable_cameras = True
 a.headless = True
+a.video = a.video_dir is not None
+a.video_length = a.max_steps
+a.video_interval = None
 app = AppLauncher(a).app
 
 import gymnasium as gym  # noqa: E402
@@ -67,6 +77,23 @@ cfg.episode_length_s = (a.max_steps + 1) * 0.08  # timeout only after max_steps 
 cfg.terminations.body_contact = None  # contacts are counted, not ending the run
 cfg.terminations.leg_contact = None
 cfg.rewards.fall = None
+if a.video:  # same fixes as scripts/rl_games/play.py --video. Recording changes the run (even the camera position does;
+    # without it the run is deterministic), so a recorded run is not the evaluation
+    import isaaclab.sim as sim_utils
+    from isaaclab.visualizers import VisualizerCfg
+
+    from isaaclab_rl.entrypoints.common import apply_video_recording
+
+    cam = getattr(cfg.scene, "train_camera", None)
+    if cam is not None and "rgb" not in cam.data_types:  # a depth-only camera turns every RGB render black
+        cfg.scene.train_camera = cam.replace(data_types=["rgb", *cam.data_types])
+    terrain = getattr(cfg.scene, "terrain", None)
+    material = getattr(terrain, "visual_material", None)
+    if material is not None and getattr(material, "diffuse_color", None) == (0.0, 0.0, 0.0):
+        terrain.visual_material = sim_utils.PreviewSurfaceCfg(diffuse_color=(0.8, 0.8, 0.78))
+    if a.eye is not None:
+        cfg.sim.default_visualizer_cfg = VisualizerCfg(eye=tuple(a.eye), lookat=tuple(a.lookat or (0.0, 0.0, 0.0)))
+    apply_video_recording(cfg, a.video_dir, a, subdir=".")
 agent_cfg = load_cfg_from_registry(a.task, "rl_games_cfg_entry_point")
 clip_obs = agent_cfg["params"]["env"].get("clip_observations", float("inf"))
 clip_actions = agent_cfg["params"]["env"].get("clip_actions", float("inf"))

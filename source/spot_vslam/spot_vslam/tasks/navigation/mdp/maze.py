@@ -82,10 +82,24 @@ def maze_terrain(difficulty: float, cfg: MazeTerrainCfg) -> tuple[list[trimesh.T
         for j in range(n):
             if i < n - 1 and wall_e[i, j]:  # wall on the east side of cell (i, j)
                 meshes.append(box((t, cy + t, h), ((i + 1) * cx, (j + 0.5) * cy, h / 2)))
-                rects.append(((i + 1) * cx - t / 2, (j + 0.5) * cy - (cy + t) / 2, (i + 1) * cx + t / 2, (j + 0.5) * cy + (cy + t) / 2))
+                rects.append(
+                    (
+                        (i + 1) * cx - t / 2,
+                        (j + 0.5) * cy - (cy + t) / 2,
+                        (i + 1) * cx + t / 2,
+                        (j + 0.5) * cy + (cy + t) / 2,
+                    )
+                )
             if j < n - 1 and wall_n[i, j]:  # wall on the north side
                 meshes.append(box((cx + t, t, h), ((i + 0.5) * cx, (j + 1) * cy, h / 2)))
-                rects.append(((i + 0.5) * cx - (cx + t) / 2, (j + 1) * cy - t / 2, (i + 0.5) * cx + (cx + t) / 2, (j + 1) * cy + t / 2))
+                rects.append(
+                    (
+                        (i + 0.5) * cx - (cx + t) / 2,
+                        (j + 1) * cy - t / 2,
+                        (i + 0.5) * cx + (cx + t) / 2,
+                        (j + 1) * cy + t / 2,
+                    )
+                )
     record_tile((sx, sy), rects)
     # solid outer walls
     meshes += [

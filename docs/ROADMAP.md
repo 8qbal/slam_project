@@ -72,7 +72,7 @@ comes first. Details and result tables: `docs/low_level_reward.md`.
 | Policy | Role | Task / run | Status |
 | --- | --- | --- | --- |
 | Old paper | the paper with Eqs. 2-6 taken literally (trots in place) | `spot_paper_ppo/2026-10-05_16-01-15` (no longer loads; old network) | done |
-| `paper-isaaclab-reward-reproduce` | the paper reproduction: Table 3 weights on Isaac Lab's Spot rewards, Isaac Lab PPO and defaults, paper terrain | `Spot-Paper-v0`, `spot_paper_ppo/2026-10-08_11-08-43` | done |
+| `paper-isaaclab-reward-reproduce` | the reference's settings: Table 3 weights on Isaac Lab's Spot rewards, Isaac Lab PPO and defaults, paper terrain | `Spot-Paper-v0`, `spot_paper_ppo/2026-10-08_11-08-43` | done |
 | WallsSoft | ours, the main policy: speed and turn fixes, wall terrain, wall contact = penalty (no termination) | `Spot-Paper-WallsSoft-v0`, fine-tuned from `2026-10-12_01-26-58` ep 12000 → `2026-10-12_12-50-26` ep 14000 | done (turns right weaker: 20-80 % of the command) |
 | Rough | ours, other terrain (Isaac Lab's Spot terrain), same reward as WallsSoft but contact ends the episode | `Spot-Paper-Rough-v0`, `2026-10-12_18-25-42` ep 12000 | done |
 | WallsSoft + noise | WallsSoft with noise on every sensor (comparison 3): Isaac Lab's Spot joint / IMU noise, depth range noise, missing pixels, edge dropout | `Spot-Paper-WallsSoftNoise-v0`, from the same ep 12000 → `2026-10-13_11-29-20` ep 14000 | done (tracks well with noise, drifts without; pitch rate ~2x WallsSoft; left turns now weaker) |
@@ -94,7 +94,7 @@ with our reward: flat-floor training already failed near Map A's walls.
       still to do: put the paper's numbers next to them at the same commands.
 - [x] Comparison 2, training: `Spot-Paper-Rough-v0` (`policies/rough`) and `Spot-Paper-Obstacles-v0` (`2026-10-10_07-00-46`
       ep 8000, only in `logs/`) are trained. Not a pure terrain study: the policies come from different reward revisions
-      (paper reproduce: before the speed and turn fixes; Obstacles: turn fix; Rough: both), see `docs/low_level_reward.md`.
+      (paper settings: before the speed and turn fixes; Obstacles: turn fix; Rough: both), see `docs/low_level_reward.md`.
 - [x] Comparison 2, evaluation (2026-10-26): policies paper / rough / obstacles / WallsSoft on the paper, rough, obstacles
       and walls terrain, `gait_check.py`: `docs/EVAL_2026-10-26.md` section 1. WallsSoft has 0 resets everywhere; obstacles has 48
       on its own terrain.
@@ -196,11 +196,15 @@ maze"):
       5: epoch 7500 11 / 4, 7400 8 / 3, 7460 8 / 1; A 13 / 8, B 14 / 10. Worse than A and B at both levels
       (`policies/nav_lstm_cuvslam_noise5_ep7500`, `docs/PAPER_OUTLINE.md` "B trained with camera noise 5").
 - [ ] The comparison on the full 23-run set (`run_eval_set.sh` cannot pass `--cam_noise` yet).
-- [ ] Second training seed for A and B (asked by Jaesik, 2026-12-10), rules set before training
+- [x] Second training seed for A and B (asked by Jaesik, 2026-12-10), rules set before training
       (`docs/PAPER_OUTLINE.md` "Second training seed"): seed 43, epoch 7500 for both, the same 20 worlds and starts
       (`scripts/tools/eval_new_worlds.sh`), noise 0 and 5. Train one after the other with
       `scripts/tools/train_autoresume.sh`, with nothing else on the GPU (a second GPU job made cuVSLAM fail to start:
-      `CUSOLVER_STATUS_INTERNAL_ERROR`).
+      `CUSOLVER_STATUS_INTERNAL_ERROR`). Done 2026-12-19: no noise A 6/20 vs B 16/20 (A43 fails every warehouse,
+      also with the GT pose), noise 5: 7 vs 7; the seed-42 pattern at noise 5 (B better in mazes, worse in warehouses)
+      reversed. `policies/nav_lstm_{gt,cuvslam}_s43_ep7500`.
+- [ ] Several jittered starts per world (`--run_seed`): a rerun with video recording flipped 13 of 80 results, so one
+      run per world is noisy.
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
 
 ## Engineering backlog

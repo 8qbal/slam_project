@@ -97,7 +97,9 @@ class RewardsPathCfg:
     progress = RewTerm(func=mdp.path_progress, weight=5.0 / HL_DT)
     success = RewTerm(func=mdp.goal_reached, weight=10.0 / HL_DT)
     time = RewTerm(func=mdp.is_alive, weight=-0.01 / HL_DT)
-    fall = RewTerm(func=mdp.terminated_by, weight=-5.0 / HL_DT, params={"term_names": ["bad_orientation", "base_too_low"]})
+    fall = RewTerm(
+        func=mdp.terminated_by, weight=-5.0 / HL_DT, params={"term_names": ["bad_orientation", "base_too_low"]}
+    )
     static = RewTerm(func=mdp.not_moving, weight=-0.1 / HL_DT)
     action_rate = RewTerm(func=mdp.action_rate_l2, weight=-0.05 / HL_DT)
     contact = RewTerm(func=mdp.body_contact, weight=-0.3 / HL_DT)
@@ -234,7 +236,7 @@ class SpotNavigationEnvCfg_CUVSLAM_PLAY(SpotNavigationEnvCfg_PLAY):
 @configclass
 class SpotNavigationEnvCfg_STEREO_PLAY(SpotNavigationEnvCfg_PLAY):
     """Like ``_PLAY`` but ORB-SLAM3 in stereo (start ``orbslam3_stereo.launch.py``): the same left / right pair as
-    cuVSLAM in ``_CUVSLAM_PLAY``, for the SLAM comparison. ``_PLAY`` stays RGB-D (paper reproduction)."""
+    cuVSLAM in ``_CUVSLAM_PLAY``, for the SLAM comparison. ``_PLAY`` stays RGB-D (the reference draft's setup)."""
 
     def __post_init__(self):
         super().__post_init__()

@@ -14,9 +14,10 @@ below). `docs/ROADMAP.md` lists what to fix and build next (fixes, measurements,
 manager-based high level, refactor backlog) — read it before making structural changes. `docs/SYSTEM.md` has the
 system diagram and each policy's inputs/outputs. `scripts/README.md` has the run commands.
 
-## Paper reproduction
+## Reference paper
 
-The project reproduces `references/main.pdf` (Li & Jeong, IJCAS 2026); `references/README.md` maps paper settings to
+The project uses `references/main.pdf` (Li & Jeong, a draft, not yet published) as a reference; it does not reproduce
+it. Never describe the project as a reproduction of that paper. `references/README.md` maps the reference's settings to
 code. The original author repo (github.com/BernieMHao/slam_project) has no USD files, and its code is an earlier
 version than the paper (no goal in the high level, 245-dim low-level obs).
 
@@ -38,8 +39,9 @@ depth sectors, LSTM, path reward, random mazes + warehouses). The paper compares
 no noise 11 vs 10, camera noise 5: 3 vs 10, noise 15: 6 vs 4; noise 5 over three sequences 11 vs 22 of 45, mostly one
 maze. On 20 new worlds: no noise 13 vs 14, noise 5: 8 vs 10 of 20. B retrained with camera noise 5 (2026-12-08,
 `policies/nav_lstm_cuvslam_noise5_ep7500`) is worse: 11 and 4 of 20 (epochs 7400 / 7460: 8 and 3 / 8 and 1).
-These come from one training run per policy: report them as observations, not a general rule. Next: A and B again with
-training seed 43, epoch 7500, the same 20 worlds (`docs/PAPER_OUTLINE.md` "Second training seed").
+Second training seed (43, 2026-12-19, `policies/nav_lstm_{gt,cuvslam}_s43_ep7500`): no noise A 6 vs B 16 of 20 (A fails
+every warehouse), noise 5: 7 vs 7. Report all of this as observations from one training run per policy and seed, not a
+general rule; one run per world is noisy (a video rerun flipped 13 of 80 results).
 Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
 9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
 

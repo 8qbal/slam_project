@@ -7,8 +7,8 @@
 
 **Spot Visual SLAM** studies what happens to a learned quadruped navigation policy when the robot's pose comes from a
 visual SLAM system instead of the simulator. It runs on the Boston Dynamics Spot in [Isaac Lab](https://isaac-sim.github.io/IsaacLab)
-3.0 and reproduces, then extends, *System-Level Performance Analysis of Visual SLAM and Reinforcement Learning
-Integration for Quadruped Navigation* (Li & Jeong, IJCAS 2026, `references/main.pdf`).
+3.0. It uses the draft *System-Level Performance Analysis of Visual SLAM and Reinforcement Learning Integration for
+Quadruped Navigation* (Li & Jeong, not yet published, `references/main.pdf`) as a reference.
 
 The system has two policies and one pose source:
 

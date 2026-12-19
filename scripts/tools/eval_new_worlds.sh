@@ -7,7 +7,9 @@
 #
 # Results: <out dir>/results.log, one line "<label> s<noise> <world><seed>: PROTO RESULT ...". Safe to start again:
 # finished runs are skipped; a run without a result is tried up to 3 times; 15 min timeout per run.
-# SEEDS="11" or SIGMAS="0" limit the runs (for a quick check).
+# SEEDS="11" or SIGMAS="0" limit the runs (for a quick check). VIDEO=1 also records each run (top view) to
+# <out dir>/<label>_s<noise>_<world><seed>/videos/clip_0000.mp4; recording changes the run (without it, runs are
+# deterministic), so keep the results of an evaluation without VIDEO as the official ones.
 cd "$(dirname "$0")/../.." || exit 1
 CK=${1:?checkpoint}
 O=${2:?out dir}
@@ -18,15 +20,21 @@ mkdir -p "$O"; touch "$O/results.log"; echo "$CK" > "$O/checkpoint_$L.txt"
 for seed in ${SEEDS:-11 12 13 14 15 16 17 18 19 20}; do
   for world in maze wh; do
     case $world in
-      maze) task=Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_MAZE_SEED ;;
-      wh) task=Spot-Nav-Warehouse-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_WAREHOUSE_SEED ;;
+      maze) task=Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_MAZE_SEED; view="0 -8 20 --lookat 0 -1 0" ;;
+      wh) task=Spot-Nav-Warehouse-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_WAREHOUSE_SEED; view="0 -16 36 --lookat 0 -3 0" ;;
     esac
     for sigma in ${SIGMAS:-0 5}; do
       key="$L s$sigma $world$seed:"
       grep -q "^$key PROTO RESULT" "$O/results.log" && continue
       line=
+      extra=() uvw=()
+      if [ -n "$VIDEO" ]; then
+        rm -rf "$O/${L}_s${sigma}_$world$seed"
+        extra=(--video_dir "$O/${L}_s${sigma}_$world$seed" --eye $view)
+        uvw=(--with "moviepy<2" --with imageio-ffmpeg)
+      fi
       for try in 1 2 3; do
-        line=$(env $var=$seed timeout 900 uv run --no-sync python scripts/tools/eval_nav_protocol.py --task $task \
+        line=$(env $var=$seed timeout 1500 uv run --no-sync "${uvw[@]}" python scripts/tools/eval_nav_protocol.py "${extra[@]}" --task $task \
           --num_envs 1 --max_steps 900 --checkpoint "$CK" --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed 1 \
           --cam_noise $sigma --noise_seed $seed --trace_npz "$O/${L}_s${sigma}_$world$seed.npz" 2>&1 \
           | grep -E "PROTO (RESULT|SLAM)" | tr '\n' ' ')

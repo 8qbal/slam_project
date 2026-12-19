@@ -55,7 +55,7 @@ guess are listed again at the end. Outline of the paper: `docs/PAPER_OUTLINE.md`
 | Decision | Alternatives | Why | Evidence / where |
 | --- | --- | --- | --- |
 | **cuVSLAM stereo, in-process**, one tracker per env | ORB-SLAM3 for everything, cuVSLAM RGB-D | RGB-D odometry showed jumps whose cause was not found; stereo gave 0.27 m mean error and no jumps. In-process trackers can be rebuilt on reset and give every env its own SLAM | `docs/cuvslam.md`, `slam/cuvslam_manager.py` |
-| ORB-SLAM3 also run in **stereo** (`-Stereo-Play`) and **RGB-D** (`-Play`) | RGB-D only | RGB-D reproduces the paper; stereo gives both systems the same input for the comparison | `navigation_env_cfg.py` |
+| ORB-SLAM3 also run in **stereo** (`-Stereo-Play`) and **RGB-D** (`-Play`) | RGB-D only | RGB-D is the reference draft's setup; stereo gives both systems the same input for the comparison | `navigation_env_cfg.py` |
 | Pose error with **evo** against ground truth | Own metric | Standard tool, comparable to other SLAM papers | `docs/cuvslam.md` |
 
 ## Project structure

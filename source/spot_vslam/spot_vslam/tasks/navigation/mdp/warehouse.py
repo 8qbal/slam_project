@@ -60,8 +60,14 @@ def warehouse_layout(seed: int | None, size: tuple[float, float] = (20.0, 24.0))
             racks.append((x0, mid + MID_AISLE / 2, x0 + RACK_DEPTH, y_north))
         if k < n_rows - 1:
             aisle_x.append(x0 + RACK_DEPTH + aisle / 2)
-    return {"racks": racks, "aisle_x": aisle_x, "y_rack": (y_south, y_north), "mid": mid, "aisle_width": aisle,
-            "n_rows": n_rows}
+    return {
+        "racks": racks,
+        "aisle_x": aisle_x,
+        "y_rack": (y_south, y_north),
+        "mid": mid,
+        "aisle_width": aisle,
+        "n_rows": n_rows,
+    }
 
 
 def warehouse_task(seed: int, lateral: int = 1, size: tuple[float, float] = (20.0, 24.0)):
@@ -126,7 +132,10 @@ def warehouse_terrain(difficulty: float, cfg: WarehouseTerrainCfg) -> tuple[list
                 y += length + float(rng.uniform(0.05, 0.4))
     t = WALL_THICKNESS
     rects = [(0.0, 0.0, t, sy), (sx - t, 0.0, sx, sy), (0.0, 0.0, sx, t), (0.0, sy - t, sx, sy)]  # for PathField
-    rects += [(x0 + sx / 2 - BOX_PROTRUSION, y0 + sy / 2, x1 + sx / 2 + BOX_PROTRUSION, y1 + sy / 2) for x0, y0, x1, y1 in layout["racks"]]
+    rects += [
+        (x0 + sx / 2 - BOX_PROTRUSION, y0 + sy / 2, x1 + sx / 2 + BOX_PROTRUSION, y1 + sy / 2)
+        for x0, y0, x1, y1 in layout["racks"]
+    ]
     meta = {  # corner frame, for the training resets (``PathField.aisle_task``)
         "aisle_x": [x + sx / 2 for x in layout["aisle_x"]],
         "y_start": FRONT_AISLE / 2,
