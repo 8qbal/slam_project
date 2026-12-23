@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Low-level terrain and noise study (docs/ROADMAP.md section 1, comparisons 2 and 3): every trained policy on every
+# Low-level terrain and noise study (docs/HISTORY.md section 1, comparisons 2 and 3): every trained policy on every
 # evaluation terrain with gait_check.py (tracked speed, turns, falls), then WallsSoft vs. WallsSoftNoise with and
 # without observation noise. Log per run in $OUT; no training, no ROS 2. One Isaac Sim at a time (about 1-2 min a run).
 #

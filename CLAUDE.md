@@ -45,7 +45,7 @@ every warehouse), noise 5: 7 vs 7. **Three starts per world (2026-12-23, of 60),
 (fixed), so the 15- and 23-run tests have one start per world. Report all of this as observations from one training run per policy and seed, not a
 general rule; one run per world is noisy (a video rerun flipped 13 of 80 results).
 Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
-9-dim high level above is the paper version and the Oct 2026 study. See `docs/ROADMAP.md`.
+9-dim high level above is the paper version and the Oct 2026 study. See `docs/EVAL_RESULTS.md` and `docs/HISTORY.md`.
 
 Paper maps (`PAPER_MAPS` in `assets/maps.py`; each map has one fixed start and goal, never random goals):
 
@@ -117,7 +117,7 @@ asset pack via `$ISAACSIM_ASSET_ROOT`; the low-level locomotion checkpoint comes
 ### Layout
 
 ```
-docs/              ROADMAP.md (what to fix / build next), SYSTEM.md (diagram, policy inputs/outputs)
+docs/              README.md (index), EVAL_RESULTS.md (results), ROADMAP.md (open work), HISTORY.md (finished work), SYSTEM.md
 scripts/           README.md = run commands
   rl_games/        train.py, play.py for any task (low level, navigation)
   high_level/      SB3 high level on a frozen low level: train_high_level_ppo.py, load_high_level.py (plays both
@@ -178,7 +178,7 @@ via `import_packages`). Task ids of trained policies never change.
 | `Spot-Nav-Map{A,B}-v0` / `-Play-v0` / `-Stereo-Play-v0` / `-cuVSLAM-Play-v0` / `-GT-Play-v0` | `navigation/config/spot/navigation_env_cfg.py` (train: GT pose; Play: ORB-SLAM3 RGB-D; Stereo-Play: ORB-SLAM3 stereo; cuVSLAM-Play: cuVSLAM stereo; GT-Play: GT pose, no ROS 2). Play tasks start at the map start facing the goal; every Play task draws the goal (green circle + pole, `GoalCommand` debug vis = viewport overlay via debug draw, so no camera sees it) |
 | `Spot-Nav-Maze-v0` | same file, `SpotNavigationMazeEnvCfg`: training on 64 random 21 m mazes (`navigation/mdp/maze.py`), random start and goal (6-14 m) at every reset, so Map A / B are unseen at evaluation. Map A / B training only measures memorisation |
 | `Spot-Nav-SmallMaze-{GT,cuVSLAM,Stereo}-Play-v0`, `-SmallMaze-Play-v0` | same file, `SpotNavigationSmallMaze*EnvCfg` (`_SmallMazeMixin` + a Play config): one bright 12 m maze (seed `$SPOT_VSLAM_MAZE_SEED`, default 0), start SW cell facing the goal, goal NE cell; pose GT / cuVSLAM / ORB-SLAM3 stereo / ORB-SLAM3 RGB-D (SLAM ones: textured walls). To watch a policy |
-| `Spot-Nav-WarehouseMaze-{Depth,cuVSLAM-Depth,cuVSLAM-QualityDepth}-v0` | same file: from-scratch training on random mazes + warehouses (GT = A / cuVSLAM = B, 14 inputs; the quality variant, 17 inputs, is registered but not used in the paper). `-cuVSLAM-Noise5-Depth-v0` = B trained with camera noise 5. `SPOT_VSLAM_HL_LSTM=1` = LSTM policy (needed for `policies/nav_lstm_*`, in train, eval and play). Check: `scripts/tools/run_eval_set.sh`; results: `docs/PAPER_OUTLINE.md` |
+| `Spot-Nav-WarehouseMaze-{Depth,cuVSLAM-Depth,cuVSLAM-QualityDepth}-v0` | same file: from-scratch training on random mazes + warehouses (GT = A / cuVSLAM = B, 14 inputs; the quality variant, 17 inputs, is registered but not used in the paper). `-cuVSLAM-Noise5-Depth-v0` = B trained with camera noise 5. `SPOT_VSLAM_HL_LSTM=1` = LSTM policy (needed for `policies/nav_lstm_*`, in train, eval and play). Check: `scripts/tools/run_eval_set.sh`; results: `docs/EVAL_RESULTS.md` |
 | `Spot-test180-v0` | `slam_test/slam_test_env_cfg.py` |
 
 ### Isaac Lab 3.0 migration notes

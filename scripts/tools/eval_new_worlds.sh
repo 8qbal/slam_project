@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The "20 new worlds" evaluation (docs/PAPER_OUTLINE.md): small maze and warehouse, seeds 11-20, cuVSLAM pose, one
+# The "20 new worlds" evaluation (docs/EVAL_RESULTS.md): small maze and warehouse, seeds 11-20, cuVSLAM pose, one
 # jittered start per world (RUN_SEED, the same for every policy), 900 steps, camera noise 0 and 5 (noise seed =
 # world seed). 40 runs, about 2 h. Needs SPOT_VSLAM_HL_LSTM=1 policies.
 #

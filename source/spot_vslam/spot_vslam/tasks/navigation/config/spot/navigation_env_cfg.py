@@ -416,7 +416,7 @@ class SpotNavigationHallRacksCuVslamEnvCfg(SpotNavigationHallRacksEnvCfg):
 
     ``Spot-Nav-HallRacks-v0`` with the pose from one in-process cuVSLAM stereo tracker per env instead of the ground
     truth; reward, success and the goal command still use the true pose. No observation noise (the tracker has its
-    own). Fine-tuned from the ``Spot-Nav-HallRacks-v0`` policy (``policies/nav_hall_racks``). See docs/ROADMAP.md
+    own). Fine-tuned from the ``Spot-Nav-HallRacks-v0`` policy (``policies/nav_hall_racks``). See docs/HISTORY.md
     section 5.
     """
 

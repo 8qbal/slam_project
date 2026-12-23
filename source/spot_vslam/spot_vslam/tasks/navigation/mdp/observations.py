@@ -65,7 +65,7 @@ def base_yaw_rate(env: ManagerBasedRLEnv) -> torch.Tensor:
 
 
 FEATURES_SCALE = 500.0
-"""Tracked features per frame are 190-440 in the Map A / B runs (docs/PAPER_OUTLINE.md)."""
+"""Tracked features per frame are 190-440 in the Map A / B runs (docs/EVAL_RESULTS.md)."""
 GAP_SCALE = 5.0
 """Metres between the odometry and the loop-closure pose that count as the largest value."""
 FEATURES_EMA = 0.25
@@ -103,7 +103,7 @@ def depth_sectors(env: ManagerBasedRLEnv, sensor_name: str = "train_camera") -> 
 
     Only the rows above the horizon: the camera looks level, so the lower half sees the floor from 0.6 m on (the
     floor would hide every wall), while the upper half sees walls and racks only. The low level stops walking 1-2 m
-    in front of a wall (docs/ROADMAP.md, measured 2026-11-10): without this the high level cannot know why.
+    in front of a wall (measured 2026-11-10): without this the high level cannot know why.
     Ground-truth depth of the simulator, the same image the low level reads."""
     depth = env.scene.sensors[sensor_name].data.output["distance_to_image_plane"].torch
     depth = torch.nan_to_num(depth, nan=DEPTH_MAX_M, posinf=DEPTH_MAX_M, neginf=DEPTH_MAX_M)

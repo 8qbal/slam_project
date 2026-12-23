@@ -1,8 +1,25 @@
-# Low-level training: paper equations vs. Isaac Lab Spot
+# Low level: reward, terrain and gait
 
-2026-10-07. Why the paper low level (`Spot-Paper-v0`) "hops", and what changed.
+How the low-level policy got to its current form. "Paper" in this file means the reference draft (`references/main.pdf`).
 
-## Problem
+## Summary
+
+The policy in use is **`policies/walls_soft_mirror_turn/`** (`Spot-Paper-WallsSoftMirrorTurn-v0`): no limp (each foot
+down 49-54 %), 0.49 / 0.90 m/s at commands 0.5 / 1.0 m/s, turns in place at +-0.4 rad/s. Still weak: small turns (0.2),
+and some envs get stuck against obstacles.
+
+| Step | Problem | Fix | Section |
+| --- | --- | --- | --- |
+| 1 | Trots in place, never moves | Isaac Lab's Spot reward functions instead of the literal Eqs. 2-6 | Problem, Change |
+| 2 | Same speed for every command | Sharper speed term (sigma 0.25), more standing envs | Speed-tracking fix |
+| 3 | Weak turning | Sharper turn term (sigma 0.5) | Turn fix |
+| 4 | Does not turn near the walls of Map A | Wall terrain; contact costs reward instead of ending the episode (WallsSoft). Helped only partly | Wall terrain |
+| 5 | Limp: one diagonal carries the robot | Mirror loss in PPO. Three penalty variants did not work | Limp |
+| 6 | Hardly turns in place | 20 % turn-in-place commands in training | Limp, `MirrorTurn` |
+
+All policies on all terrains: `EVAL_2026-10-26.md` sections 1 and 2.
+
+## Problem (2026-10-07)
 
 The paper checkpoint (`logs/rl_games/spot_paper_ppo/2026-10-05_16-01-15`, 6000 epochs) **does not move**. It trots
 in place: diagonal feet alternate, slow steps, low foot lift, zero forward speed for every command. That looks like
@@ -191,13 +208,7 @@ checkpoints runs on any of the terrains (`gait_check.py --task <task> --checkpoi
 On the paper terrain the depth terms (wall, open space) barely change, because the camera only sees floor. The
 obstacle terrain gives them something to react to.
 
-Results: full cross table in `docs/EVAL_2026-10-26.md` (section 1). Earlier numbers for the obstacles policy:
-
-| Trained on | Eval: paper terrain (speed error, falls) | Eval: rough | Eval: obstacles |
-| --- | --- | --- | --- |
-| paper terrain | | | |
-| rough | | | |
-| obstacles | wz −0.16 to right, vx ok, 0 resets | | vx ok, 0 resets |
+Results: `docs/EVAL_2026-10-26.md`, section 1.
 
 ## Limp: uneven trot diagonals (2026-10-14)
 
@@ -291,9 +302,9 @@ turns (0.2) still weak, 0.4 overshoots to ~0.55-0.6, and a few envs get stuck ho
 
 ## Still open
 
-- Before: 81-92 % of policy outputs hit the [−1, 1] clip (both policies). The paper policy is now unclipped, like
-  Isaac Lab's Spot. Check the new policy's output range in `gait_check.py` (`|mu|>1`).
-- `rl_vslam_v0` sometimes falls at 1 m/s. Check the new policy at the same speeds.
+- Small in-place turns (0.2 rad/s) are weak, and 0.4 overshoots to about 0.55-0.6.
+- A few envs get stuck hopping against obstacles.
+- One training seed per variant.
 
 ## Retrain (the user runs this)
 

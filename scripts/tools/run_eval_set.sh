@@ -4,7 +4,7 @@
 #
 #   CKPT=<.pth> POSE=GT|cuVSLAM|cuVSLAM-Quality bash scripts/tools/run_eval_set.sh
 #
-# Results from before 2026-12-23 used one and the same start for all run seeds (bug, docs/PAPER_OUTLINE.md).
+# Results from before 2026-12-23 used one and the same start for all run seeds (bug, docs/EVAL_RESULTS.md).
 # Small maze seeds 1, 2 x 5 random starts; warehouse seeds 0, 1, 2 x 3 random starts; 4 unjittered warehouse runs.
 # Last line: successes out of runs. Per-run lines are in $OUT (default output/eval_set_<name>.log).
 set -u

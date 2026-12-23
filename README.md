@@ -69,9 +69,12 @@ Sim fits on a 15 GB machine at a time. Commands for play, evaluation and SLAM te
 | File | Content |
 | --- | --- |
 | [`docs/SYSTEM.md`](docs/SYSTEM.md) | System diagram, each policy's inputs and outputs |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Run history, what to fix and build next |
+| [`docs/README.md`](docs/README.md) | Index of all docs, and the words used in them |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is still open |
+| [`docs/HISTORY.md`](docs/HISTORY.md) | What was done, by topic |
 | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | Why each choice was made, and what is only a guess |
-| [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) | Follow-up paper outline with all measured tables |
+| [`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md) | All evaluation results, newest first |
+| [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) | Paper outline: claims, experiments, configuration, limits |
 | [`docs/low_level_reward.md`](docs/low_level_reward.md) | Low-level reward, PPO settings, gait fixes (mirror loss) |
 | [`docs/cuvslam.md`](docs/cuvslam.md) | cuVSLAM setup, frames, accuracy against ground truth |
 | [`references/README.md`](references/README.md) | Paper settings and where they live in the code |
@@ -123,7 +126,7 @@ Two training seeds, the same 20 new worlds, three starts per world (2026-12-23),
 
 Without noise B did better with both seeds (clearly only with seed 43); with noise there is no consistent difference.
 This is an observation from two training runs per condition, not a general rule.
-Details in `docs/PAPER_OUTLINE.md`.
+Details in `docs/EVAL_RESULTS.md`.
 
 **Earlier study (Oct 2026):** MLP high level on halls with racks, paper maps A and B, cuVSLAM pose, random starts,
 1300 extra epochs from `nav_hall_racks`. B has two training seeds, A has one.
@@ -134,7 +137,7 @@ Details in `docs/PAPER_OUTLINE.md`.
 | B: cuVSLAM pose | 54/56 | 9/56 (28 % and 0 % per seed) |
 
 Training with the SLAM pose did worse than training with the true pose on Map B. Full tables and caveats:
-[`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md).
+[`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md).
 
 ![Map B trajectories](docs/img/mapB_racks_policy_trajectories.png)
 

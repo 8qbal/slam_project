@@ -1,6 +1,6 @@
 # System overview
 
-How the parts connect, and what each policy reads and outputs. Paper: `references/main.pdf`. Code paths are under
+How the parts connect, and what each policy reads and outputs. Code paths are under
 `source/spot_vslam/spot_vslam/`.
 
 ```mermaid
@@ -53,7 +53,7 @@ High-level inputs, in order (needs `SPOT_VSLAM_HL_LSTM=1` for the LSTM, in train
 | Depth sectors: nearest obstacle in 5 columns of the depth image, upper half, clamped at 5 m | 5 | yes | yes |
 
 A = `-Depth` (GT pose), B = `-cuVSLAM-Depth`. Training: random mazes and warehouses, 800 steps per episode,
-path-distance reward (`docs/DESIGN_DECISIONS.md`). Results: `docs/PAPER_OUTLINE.md`.
+path-distance reward (`docs/DESIGN_DECISIONS.md`). Results: `docs/EVAL_RESULTS.md`.
 
 Older high levels, still loadable: the 9-dim `Spot-Nav-Map{A,B}-*` / `HallRacks` MLP policies (Oct 2026 study) and the SB3 `Spot-Paper-high-level-*` (`legacy/high_level/paper_vec_env.py`).
 
@@ -73,7 +73,9 @@ Older high levels, still loadable: the 9-dim `Spot-Nav-Map{A,B}-*` / `HallRacks`
 - Timing: sim dt 0.002 s, low-level decimation 20 (25 Hz), high-level decimation 2 (12.5 Hz), command EMA α = 0.25.
   `Ros2Manager` publishes images and reads back SLAM poses once per env step, right before the observations.
 
-## Where to measure latency
+## Where to measure latency (ORB-SLAM3 over ROS 2)
+
+Not measured yet for the current policies. cuVSLAM runs in process: its time per frame is `track_time_ms`.
 
 1. Image render time in Isaac Lab (sim step that produced the image).
 2. `Ros2Manager` publishes the image (stamp it here).
