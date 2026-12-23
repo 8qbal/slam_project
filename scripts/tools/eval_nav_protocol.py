@@ -100,6 +100,9 @@ clip_actions = agent_cfg["params"]["env"].get("clip_actions", float("inf"))
 env = RlGamesVecEnvWrapper(gym.make(a.task, cfg=cfg), "cuda:0", clip_obs, clip_actions)
 vecenv.register("IsaacRlgWrapper", lambda config_name, num_actors, **kw: RlGamesGpuEnv(config_name, num_actors, **kw))
 env_configurations.register("rlgpu", {"vecenv_type": "IsaacRlgWrapper", "env_creator": lambda **kw: env})
+# Runner.load() reseeds torch with this just before the first reset, so it decides the jittered start. Until 2026-12-23
+# it stayed 42 (the yaml value) and --run_seed had no effect: results from before then have the start of --run_seed 42
+agent_cfg["params"]["seed"] = a.run_seed
 agent_cfg["params"]["load_checkpoint"] = True
 agent_cfg["params"]["load_path"] = a.checkpoint
 agent_cfg["params"]["config"]["num_actors"] = a.num_envs

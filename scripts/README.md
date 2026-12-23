@@ -64,6 +64,7 @@ LSTM high level (A / B): long training with automatic restarts, and the 20-new-w
 ```bash
 TASK=Spot-Nav-WarehouseMaze-Depth-v0 NAME=nav_lstm_gt_s43 SEED=43 bash scripts/tools/train_autoresume.sh
 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_s43 A43
+RUN_SEED=2 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_start2 A43   # another start
 ```
 
 ## Folders

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The "20 new worlds" evaluation (docs/PAPER_OUTLINE.md): small maze and warehouse, seeds 11-20, cuVSLAM pose, one
-# jittered start per world (--run_seed 1, the same for every policy), 900 steps, camera noise 0 and 5 (noise seed =
+# jittered start per world (RUN_SEED, the same for every policy), 900 steps, camera noise 0 and 5 (noise seed =
 # world seed). 40 runs, about 2 h. Needs SPOT_VSLAM_HL_LSTM=1 policies.
 #
 #   bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> <out dir> <label>
 #
 # Results: <out dir>/results.log, one line "<label> s<noise> <world><seed>: PROTO RESULT ...". Safe to start again:
 # finished runs are skipped; a run without a result is tried up to 3 times; 15 min timeout per run.
+# RUN_SEED=2 draws another start for every world (default 42 = start 1 in the docs, 2 and 3 = starts 2 and 3); use another <out dir> for each start.
 # SEEDS="11" or SIGMAS="0" limit the runs (for a quick check). VIDEO=1 also records each run (top view) to
 # <out dir>/<label>_s<noise>_<world><seed>/videos/clip_0000.mp4; recording changes the run (without it, runs are
 # deterministic), so keep the results of an evaluation without VIDEO as the official ones.
@@ -35,7 +36,7 @@ for seed in ${SEEDS:-11 12 13 14 15 16 17 18 19 20}; do
       fi
       for try in 1 2 3; do
         line=$(env $var=$seed timeout 1500 uv run --no-sync "${uvw[@]}" python scripts/tools/eval_nav_protocol.py "${extra[@]}" --task $task \
-          --num_envs 1 --max_steps 900 --checkpoint "$CK" --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed 1 \
+          --num_envs 1 --max_steps 900 --checkpoint "$CK" --jitter_xy 0.5 --jitter_yaw 0.5 --run_seed ${RUN_SEED:-42} \
           --cam_noise $sigma --noise_seed $seed --trace_npz "$O/${L}_s${sigma}_$world$seed.npz" 2>&1 \
           | grep -E "PROTO (RESULT|SLAM)" | tr '\n' ' ')
         [ -n "$line" ] && break

@@ -30,7 +30,7 @@ both evaluated with the cuVSLAM pose.
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
 | C4 | A high level trained on one fixed map memorizes its route (Map A model: 100 % on Map A, 0 % on Map B). Random mazes train a policy that transfers: 100 % (fixed start) / 69-81 % (random start) on Map A, but only 20 % / 31-50 % on Map B | `Spot-Nav-Maze-v0`, E5 table below | measured (Oct setup); Map B not good enough. Current high level trains on mazes + warehouses, not yet run on Map A / B |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 on the same drive (APE 0.57 m vs 3.4-5.0 m, one drive on Map A) | `docs/cuvslam.md` | one drive only |
-| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. B trained with camera noise 5 is worse than both on these worlds (11/20 and 4/20 at epoch 7500; 8 and 3 at 7400; 8 and 1 at 7460). Seed 43 (2026-12-19): no noise A 6/20 vs B 16/20 (A fails every warehouse, also with the GT pose), noise 5: 7 vs 7; the seed-42 maze / warehouse pattern at noise 5 reversed. One training run per policy and seed, so observations, not a general rule. Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | Oct: section "A / B, control A with the same budget"; Nov: section "A / B with the same cuVSLAM pose" | **Mixed.** Nov (LSTM, 15 runs, one seed each), A vs B: no noise 11/15 vs 10/15; camera noise 5: 3/15 vs 10/15; camera noise 15: 6/15 vs 4/15. Over three noise sequences at 5: 11/45 vs 22/45, mostly from one world. 20 new worlds: no noise 13/20 vs 14/20, noise 5: 8/20 vs 10/20, no clear difference. B trained with camera noise 5 is worse than both on these worlds (11/20 and 4/20 at epoch 7500; 8 and 3 at 7400; 8 and 1 at 7460). Seed 43 (2026-12-19): no noise A 6/20 vs B 16/20 (A fails every warehouse, also with the GT pose), noise 5: 7 vs 7; the seed-42 maze / warehouse pattern at noise 5 reversed. **Three starts per world (2026-12-23, of 60), A vs B: no noise 38 vs 43 (seed 42) and 19 vs 46 (seed 43); noise 5: 30 vs 28 and 16 vs 27.** One training run per policy and seed, so observations, not a general rule. Oct (MLP) pointed the other way: on Map B, B 16 % (2 seeds) vs 79 % for A with the same extra epochs (1 seed) |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 contribution and depends on C4 (a high level that reaches the goal with ground-truth pose) and on cuVSLAM running
@@ -75,7 +75,7 @@ one tracker per training env (tested with 16 envs: works, 55 env-steps/s, 6.5 of
 | E3 | Low level: symmetry and turning | walls terrain | plain / diagonal penalty / foot-duty penalty / mirror loss / + turn commands | foot duty, swing time, wz at vx 0 and 0.5 | done, one seed each |
 | E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | one drive, **more runs TBD** |
 | E5 | High level: training distribution | low level, PPO, reward | fixed Map A / random mazes | success, collisions, steps, time on A and B | first run done (table below); Map B fails |
-| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: A / B at camera noise 0 / 5 / 15 on five worlds and 0 / 5 on 20 new worlds, mixed; B trained with noise 5 done (worse than A and B on the 20 new worlds); second seed (43) done, the pattern did not repeat; several runs per world **TBD** |
+| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success (23-run set; Oct: Table 9 metrics), pose error | Oct study done; Nov study: A / B at camera noise 0 / 5 / 15 on five worlds and 0 / 5 on 20 new worlds, mixed; B trained with noise 5 done (worse than A and B on the 20 new worlds); second seed (43) done, the pattern did not repeat; three starts per world done: no noise B ahead with both seeds (clear only with seed 43), noise 5 no consistent difference |
 | E7 | System load (paper Tables 7-8) | | RL / + VSLAM / + TSDF | FPS, CPU, RAM, disk | script exists, rerun with new policies |
 
 E5 protocol follows Table 9 of the reference draft: one run per trial, 3000 high-level steps, a contact is counted
@@ -144,6 +144,8 @@ avoids the rack: success on Map B with ORB-SLAM3 is not evidence of good trackin
 (deterministic policy, fixed start), so they are one sample, not five. Paper (ORB-SLAM3): A 80 %, B 100 %.
 
 ### Random start (10 runs per cell, 2026-10-20)
+
+(Correction 2026-12-23: the ten ORB-SLAM3 runs share one start, see "Correction: `--run_seed`" below.)
 
 Start +-0.5 m in x and y, heading +-0.5 rad around the goal direction, no push; every run has its own start. Same
 starts for GT and cuVSLAM (seed 1, 10 envs); ORB-SLAM3 one run per seed 1-10, restarted each time. 3000 steps,
@@ -308,6 +310,8 @@ the 0-255 scale) to the images cuVSLAM tracks. Neither policy was trained with i
 
 Choosing the level (B, one run per level, median pose error at S = 0 / 5 / 15 / 30): maze 0.27 / 2.47 / 2.77 / 5.79 m,
 warehouse 0.15 / 0.38 / 3.93 / 9.50 m; the warehouse run failed at 15 and 30. S = 5 was run first, S = 15 afterwards.
+
+(Correction 2026-12-23: the 3 starts per world were the same start, see "Correction: `--run_seed`" below.)
 
 15 runs per cell: small maze seeds 1, 2 x 3 random starts and warehouse seeds 0, 1, 2 x 3 random starts (+-0.5 m,
 +-0.5 rad), 900 steps. A = `policies/nav_lstm_ep7400`, B = `policies/nav_lstm_cuvslam_ep7500`.
@@ -490,7 +494,76 @@ Video rerun and determinism (checked 2026-12-20):
   the evaluation, and B43's no-noise lead shrinks to 10 vs 8 (p = 0.73).
 - So the videos illustrate the behaviour, but their success numbers are not the evaluation. And small changes to a run
   flip about one result in six, so one run per world (used for every A / B number here, seed 42 included) gives
-  a noisy per-world result. Several jittered starts per world (`--run_seed`) would make it firmer.
+  a noisy per-world result. Three starts per world: see "Several starts per world: results".
+
+### Correction: `--run_seed` did not change the start (found 2026-12-23)
+
+`eval_nav_protocol.py` seeded the env with `--run_seed`, but the rl_games runner then reseeded torch with the yaml
+seed (42) just before the first reset. So the random start was the same for every `--run_seed`. Seen in the traces: the
+distance to the goal at the first step is equal (to 1 mm) for run seeds 1, 2 and 3 in every world. Fixed on 2026-12-23
+(`--run_seed` now also sets the runner's seed). What it means for the older results:
+
+- **Not affected:** A vs B on the 20 new worlds (one start per world, the same for all policies, as intended). It is
+  one offset, the same in all 20 worlds.
+- **Fewer different starts than stated:** the 23-run set and the 15-run noise tests ("x 3 random starts") are repeats
+  of one start per world, so they have 5 different cases (plus the fixed-start runs), not 15 or 23. The ORB-SLAM3
+  runs with seeds 1-10 also share one start. The Oct 2026 tests with 8 envs and evaluation seeds 2, 3, 4 have 8
+  different starts per map, not 24 (the envs of one run do differ).
+- The repeats still differ a little (other random draws at startup), and sometimes end differently, so they show the
+  noise of a run, not the effect of the start.
+
+### Several starts per world (planned 2026-12-23, set before the runs)
+
+One run per world is noisy (see above), so the four policies are tested from two more starts in each of the same 20 worlds.
+
+- Policies: seed 42 A = `nav_lstm_ep7400`, B = `nav_lstm_cuvslam_ep7500`; seed 43 A = `nav_lstm_gt_s43_ep7500`,
+  B = `nav_lstm_cuvslam_s43_ep7500`. No retraining, no other checkpoint.
+- Protocol as above, with `--run_seed 2` and `3` after the fix (`RUN_SEED` in `scripts/tools/eval_new_worlds.sh`): 320 new runs without
+  video. The noise seed stays the world seed. Each start is the same for the four policies.
+- Report: success of 60 (starts 1-3) per policy and noise level, and starts 2-3 alone (of 40), because the results of
+  start 1 were already known.
+- Test, A vs B per training seed and noise level: runs in one world are not independent, so the unit is the world.
+  Exact two-sided sign-flip test on the 20 differences in successes per world.
+- More starts make the score of each policy firmer. They do not add training seeds, so it stays an observation.
+
+### Several starts per world: results (2026-12-23)
+
+320 new runs, all with a result, no retries. The start distance is equal for the four policies in each checked world (maze 11,
+warehouses 11 and 15). Raw data (git-ignored): `output/new_worlds_start2/`, `output/new_worlds_start3/`; start 1 is
+`output/new_worlds/` and `output/new_worlds_s43/`.
+
+| Success, starts 1-3 | Seed 42: A | Seed 42: B | Seed 43: A | Seed 43: B |
+| --- | --- | --- | --- | --- |
+| No noise, maze (30) | 19 | 20 | 17 | 22 |
+| No noise, warehouse (30) | 19 | 23 | 2 | 24 |
+| **No noise, total of 60** | **38** | **43** | **19** | **46** |
+| Noise 5, maze (30) | 12 | 19 | 16 | 15 |
+| Noise 5, warehouse (30) | 18 | 9 | 0 | 12 |
+| **Noise 5, total of 60** | **30** | **28** | **16** | **27** |
+
+| Success of 20 per start (1 / 2 / 3) | Seed 42: A | Seed 42: B | Seed 43: A | Seed 43: B |
+| --- | --- | --- | --- | --- |
+| No noise | 13 / 12 / 13 | 14 / 14 / 15 | 6 / 7 / 6 | 16 / 15 / 15 |
+| Noise 5 | 8 / 8 / 14 | 10 / 8 / 10 | 7 / 5 / 4 | 7 / 9 / 11 |
+
+| A vs B (sign-flip test over 20 worlds) | Starts 1-3: B - A | p | Only new starts 2-3 (of 40): A vs B | p |
+| --- | --- | --- | --- | --- |
+| Seed 42, no noise | +5 | 0.44 | 25 vs 29 | 0.41 |
+| Seed 42, noise 5 | -2 | 0.88 | 22 vs 18 | 0.47 |
+| Seed 43, no noise | +27 | 0.007 | 13 vs 30 | 0.017 |
+| Seed 43, noise 5 | +11 | 0.21 | 9 vs 20 | 0.10 |
+
+Observations (two training runs per condition, p values not corrected for the four comparisons):
+
+- Without noise B reaches the goal more often than A with both training seeds. With seed 42 the difference is small and
+  not significant; with seed 43 it is large, and mostly from the warehouses, where A43 fails (2 of 30).
+- With noise 5 there is no consistent difference: A is slightly ahead with seed 42, B with seed 43, neither significant.
+- The two B policies score alike (43 and 46, 28 and 27 of 60); the two A policies do not (38 and 19, 30 and 16). Two
+  seeds are too few to say that training with SLAM makes the result more stable.
+- Seed 42 at noise 5 keeps its split (B ahead in mazes 19 vs 12, A ahead in warehouses 18 vs 9). Seed 43 does not show
+  it (mazes 15 vs 16, warehouses 12 vs 0 for B).
+- Without noise the scores hardly depend on the start (at most 1 of 20 between starts), so the large gap between A42
+  and A43 comes from training, not from the start. At noise 5 they vary more (A42: 8, 8, 14).
 
 ## Configuration summary
 
@@ -563,7 +636,7 @@ Video rerun and determinism (checked 2026-12-20):
 | Tab. 1 | Low-level reward: literal vs Isaac Lab | `docs/low_level_reward.md` |
 | Tab. 2 | Gait symmetry: duty per foot and turn rates for each policy | same |
 | Tab. 3 | High-level training distribution (E5): success, collisions, steps, time | table in the E5 section; Map B to redo |
-| Tab. 4 | A / B comparison (E6) | Oct study measured; Nov study: five-world and 20-world results (mixed), B trained with noise 5 (worse, three checkpoints), more seeds **TBD** |
+| Tab. 4 | A / B comparison (E6) | Oct study measured; Nov study: five-world and 20-world results (mixed), B trained with noise 5 (worse, three checkpoints), two training seeds with three starts per world |
 | Tab. 5 | System load (E7) | script exists |
 
 ## Order of work
@@ -588,10 +661,13 @@ Video rerun and determinism (checked 2026-12-20):
 
 ## Honest limits to state in the paper
 
+- A vs B: two training runs per condition, and A depends strongly on the training seed (38 vs 19 of 60 without noise),
+  so the results are observations, not a general rule. The A of seed 42 is a picked checkpoint (epoch 7400), the other
+  three are epoch 7500. The three starts are the same three offsets in all 20 worlds.
 - Map C and the original high-level training maze are lost; Map C results cannot be reproduced. A self-made
   corridor map can serve as an out-of-distribution test instead.
-- One seed per policy. Differences between low-level variants smaller than a seed-to-seed spread are not claims.
-- Nov study: one training seed, one run per evaluation case, scores swing between checkpoints (A's 19/23 is the best of
+- One seed per low-level policy, two for the current A and B. Differences between low-level variants smaller than a seed-to-seed spread are not claims.
+- Nov study: five worlds with one start each (the repeats used the same start), scores swing between checkpoints (A's 19/23 is the best of
   eight), and the training worlds hardly make cuVSLAM drift without added noise, so any A / B difference rests on
   synthetic image noise.
 - The high level reads its base velocity from the simulator, so a policy with memory could partly make up for a wrong

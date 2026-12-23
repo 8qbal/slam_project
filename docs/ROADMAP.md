@@ -32,7 +32,9 @@ Proposal items → sections: 1 cuVSLAM → 2; 2 benchmark (evo) → 2; 3 Kalman 
 5 tracking signals → 5 (dropped 2026-11-30); 6 goal observation → 0 (done); 7 hopping gait → 1.
 
 **Next steps (current work):** the A / B result under camera noise is mixed (five worlds and 20 new worlds), and B
-retrained with camera noise 5 is worse than A and B (2026-12-08). Open: a second training seed, the full 23-run set.
+retrained with camera noise 5 is worse than A and B (2026-12-08). Second training seed and three starts per world are done
+(2026-12-23): no noise B ahead with both seeds, noise 5 no consistent difference. Open: a third training seed, only if the
+paper needs more than an observation.
 Details at the end of section 5. Sections 0-4 are earlier work and the wider backlog.
 
 ## 0. Baseline, up to E0 (done)
@@ -188,6 +190,7 @@ maze"):
 - [x] (2026-11-30) A and B with the cuVSLAM pose, 15 runs, A vs B: no noise 11/15 vs 10/15, noise 5: 3/15 vs
       10/15, noise 15: 6/15 vs 4/15. Mixed: no robust advantage of B.
 - [x] (2026-11-30) Noise 5 with three noise sequences: A 11/45, B 22/45; 9 of the 11 extra successes from one world.
+      (Correction 2026-12-23: this and the 15-run test have one start per world, not three.)
 - [x] (2026-12-01) 20 new worlds (maze and warehouse seeds 11-20), A vs B: no noise 13/20 vs 14/20, noise 5: 8/20 vs
       10/20. No clear difference.
 - [x] (2026-12-08) Retrain B with camera noise 5 (`Spot-Nav-WarehouseMaze-cuVSLAM-Noise5-Depth-v0`, otherwise as B;
@@ -203,8 +206,10 @@ maze"):
       `CUSOLVER_STATUS_INTERNAL_ERROR`). Done 2026-12-19: no noise A 6/20 vs B 16/20 (A43 fails every warehouse,
       also with the GT pose), noise 5: 7 vs 7; the seed-42 pattern at noise 5 (B better in mazes, worse in warehouses)
       reversed. `policies/nav_lstm_{gt,cuvslam}_s43_ep7500`.
-- [ ] Several jittered starts per world (`--run_seed`): a rerun with video recording flipped 13 of 80 results, so one
-      run per world is noisy.
+- [x] (2026-12-23) Three starts per world, 20 worlds, A vs B of 60: no noise 38 vs 43 (seed 42), 19 vs 46 (seed 43);
+      noise 5: 30 vs 28, 16 vs 27 (`docs/PAPER_OUTLINE.md` "Several starts per world: results").
+- [x] (2026-12-23) Fixed: `eval_nav_protocol.py --run_seed` did not change the start (rl_games reseeded with the yaml
+      seed). Older tests with several run seeds used one start per world.
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
 
 ## Engineering backlog

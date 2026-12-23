@@ -95,7 +95,7 @@ Task ids of trained policies never change. Config files are under `source/spot_v
 
 ## Results so far
 
-**Current study (Nov 2026):** LSTM high level, warehouse + maze worlds, 23-run evaluation, one training seed each.
+**Current study (Nov 2026):** LSTM high level, warehouse + maze worlds, 23-run evaluation; two training seeds since Dec 2026 (last table).
 
 | Policy (pose in the evaluation) | Best checkpoint | Range over checkpoints |
 | --- | --- | --- |
@@ -112,6 +112,17 @@ The two rows use different pose sources, so they do **not** compare A with B. Sa
 
 Mixed: B is ahead only at noise 5 (22 vs 11 of 45 over three noise sequences, mostly from one maze). One training
 seed and five worlds. On 20 new worlds: no noise A 13/20, B 14/20; noise 5 A 8/20, B 10/20 (no clear difference).
+The 15 runs are repeats of one start per world (a seeding bug, fixed 2026-12-23).
+
+Two training seeds, the same 20 new worlds, three starts per world (2026-12-23), success of 60:
+
+| Policy | No noise, seed 42 | No noise, seed 43 | Noise 5, seed 42 | Noise 5, seed 43 |
+| --- | --- | --- | --- | --- |
+| A: GT pose in training | 38 | 19 | 30 | 16 |
+| B: cuVSLAM pose in training | 43 | 46 | 28 | 27 |
+
+Without noise B did better with both seeds (clearly only with seed 43); with noise there is no consistent difference.
+This is an observation from two training runs per condition, not a general rule.
 Details in `docs/PAPER_OUTLINE.md`.
 
 **Earlier study (Oct 2026):** MLP high level on halls with racks, paper maps A and B, cuVSLAM pose, random starts,
