@@ -65,13 +65,29 @@ LSTM high level (A / B): long training with automatic restarts, and the 20-new-w
 TASK=Spot-Nav-WarehouseMaze-Depth-v0 NAME=nav_lstm_gt_s43 SEED=43 bash scripts/tools/train_autoresume.sh
 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_s43 A43
 RUN_SEED=2 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_start2 A43   # another start
+WORLDS=wh SIGMAS=0 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/check A43   # only some of the runs
 ```
 
-SLAM error vs success of the 480 A / B runs, no simulation (`docs/SLAM_ERROR_ANALYSIS.md`):
+SLAM error vs success of the 480 A / B runs, no simulation except `probe_a43_turn.py` (`docs/SLAM_ERROR_ANALYSIS.md`):
 
 ```bash
 uv run --no-sync python scripts/analysis/slam_error_analysis.py --from_csv   # without the flag: from the raw output/ files
 uv run --no-sync --with imageio-ffmpeg python scripts/analysis/a43_warehouse_analysis.py
+SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth \
+  uv run --no-sync python scripts/analysis/probe_a43_turn.py --conditions A43 "A43>B43"   # Isaac Sim, 2.5 min per condition
+uv run --no-sync python scripts/analysis/a43_turn_summary.py
+uv run --no-sync --with imageio-ffmpeg python scripts/analysis/make_doc_images.py   # docs/GALLERY.md, needs the local videos
+```
+
+A vs B at several checkpoints (`docs/CHECKPOINT_COMPARISON.md`):
+
+```bash
+# Isaac Sim, 20 worlds in one simulation, 5-6 min per policy, start and noise level; finished files are skipped
+SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_LOW_LEVEL_CKPT=policies/walls_soft_mirror_turn/model.pth \
+  uv run --no-sync python scripts/analysis/eval_checkpoints.py --policy A43e6900=<.pth> --starts 1 2 --noise 0 5 \
+  --out output/checkpoints_ab
+uv run --no-sync python scripts/analysis/checkpoint_summary.py --from_csv   # without the flag: from the raw output/ files
+uv run --no-sync --with imageio-ffmpeg python scripts/analysis/checkpoint_videos.py   # collects recordings in videos/checkpoints/
 ```
 
 ## Folders

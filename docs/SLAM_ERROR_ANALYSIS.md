@@ -11,8 +11,9 @@ trained with the SLAM pose, the number is the training seed (42 or 43). All were
    there is no clear difference at the same camera noise.
 2. **Success vs error range:** success falls as the error over the entire episode grows, for both policies. No such trend
    is visible in the first 100 steps at the same camera noise.
-3. **A43 in the warehouse:** SLAM error does not explain it. The policy walks past the entrance of the goal aisle and leaves
-   the goal area again. Its success on this task also dropped during the last 400 training epochs.
+3. **A43 in the warehouse:** not caused by SLAM error; it also fails with the ground-truth pose. The policy misses the last turn
+   into the goal aisle. It could do this turn until about epoch 6960 and lost it before the reported epoch 7500.
+   The other policies also change a lot between checkpoints.
 
 These are observations from two training seeds per condition, not a general rule.
 
@@ -99,7 +100,7 @@ The tracks come from the videos of start 1 without noise. Recording changes a ru
 score (A43 reached the goal in warehouse 11 there, but not in the evaluation). The evaluation traces agree with them: the median closest distance is
 3.0 m, and the runs end 17 m away (median).
 
-**SLAM is not the cause.**
+**SLAM error does not explain it.**
 
 - Without noise, failed A43 runs have an error of 0.27 m when they first come within 4 m of the goal, about the same as
   successful B43 runs (0.24 m).
@@ -115,10 +116,62 @@ and recovered.
 
 ![Success on the aisle task during training](img/slam_error/training_aisle_rate.png)
 
-Likely explanation, not proven: A43 did not learn, or lost late in training, the turn into the goal aisle. The training
-rate is measured on other worlds, with random actions and also with easier starts, so it is not the same as the test score.
-A test of an earlier A43 checkpoint (for example epoch 7000) in the same warehouses would check this without training. It would be a
-diagnosis only: the result with the fixed epoch 7500 stays the reported one.
+The training rate is measured on other worlds, with random actions and also with easier starts, so it is not the same as the
+test score.
+
+### Controlled test without SLAM (2026-12-24)
+
+64 runs per condition with the ground-truth pose, in 20 warehouses (seeds 11-30), the goal aisle left or right of the start in 32 runs
+each. Same worlds, starts and goals for every condition. This is a diagnosis: the 480 runs with the fixed checkpoints stay
+the reported result.
+
+| Who drives | Goal left, of 32 | Goal right, of 32 |
+| --- | --- | --- |
+| A43 | **0** | 6 |
+| A43 with random actions, as in training | 0 | 4 |
+| A43 up to the back cross aisle, then B43 / A42 | **30 / 29** | 12 / 17 |
+| B43 | 21 | 20 |
+| B43 up to the back cross aisle, then A43 | **0** | 19 |
+| A42 | 27 | **1** |
+| B42 | 20 | 23 |
+
+- **With the goal on the left, the last turn is what fails.** Another policy finishes from where A43 arrives, and A43 fails
+  from where B43 arrives.
+- In front of the goal aisle A43 commands about 0.25 of the full turn, the others the full turn. This is a symptom: with the
+  turn command multiplied by 3 it still fails (0 or 1 of 32).
+- **A42 is one-sided too**, the other way: it nearly always fails when the goal is on the right. 7 of the 10 evaluation
+  warehouses have the goal on the left, which helps its score.
+
+**A43 could do the left turn and lost it.** Same test with other checkpoints:
+
+| A43, epoch | 4000 | 5400 | 6500 | 6900 | 6920 | 6940 | 6960 | 6980 | 7000 | 7040 | 7100-7400 (4 checkpoints) | 7500 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Goal left, of 32 | 26 | 5 | 30 | **31** | 31 | 25 | 27 | 11 | **0** | 10 | 0 | **0** |
+
+With other starts, epochs 6900 / 7000 / 7500 give 30 / 1 / 0 of 32.
+
+![Success by checkpoint](img/slam_error/warehouse_success_by_checkpoint.png)
+
+**The other policies also change a lot between checkpoints** (both sides, of 64):
+
+| Epoch | 6500 | 6900 | 7000 | 7200 | Reported checkpoint |
+| --- | --- | --- | --- | --- | --- |
+| A42 | 39 | 22 | 39 | 41 | 28 (epoch 7400) |
+| A43 | 32 | 35 | 3 | 4 | 6 (epoch 7500) |
+| B43 | 5 | 39 | 20 | 14 | 41 (epoch 7500) |
+
+So the large warehouse gap between A43 and B43 depends on the checkpoint: at epoch 6500 it is reversed (32 vs 5). It should not
+be read as an effect of the training pose alone. A vs B over six checkpoints, with the SLAM pose:
+[`CHECKPOINT_COMPARISON.md`](CHECKPOINT_COMPARISON.md).
+
+**Why training loses it: likely, not proven.** From epoch 6900 to 7500 the aisle success during training fell from 0.67 to 0.37, but the
+total reward hardly changed (59 to 57). Most of the reward is paid for getting closer to the goal, so missing the last turn costs
+little, and the learning rate stays constant to the end. Testing this needs new training runs.
+
+**The normal evaluation of epoch 7000** (cuVSLAM pose, noise 0, 30 warehouse runs) gave 5 of 30, against 2 of 30 at epoch
+7500. Epoch 7000 is already after the loss, so this does not show that the checkpoint is unimportant.
+
+Pictures of all recorded runs, also at epoch 7000: [`GALLERY.md`](GALLERY.md).
 
 ## Files
 
@@ -129,9 +182,11 @@ diagnosis only: the result with the fixed epoch 7500 stays the reported one.
 | [`data/slam_error/success_by_error_range.csv`](data/slam_error/success_by_error_range.csv) | Section 2, same splits, with 95 % Wilson intervals |
 | [`data/slam_error/warehouse_failures.csv`](data/slam_error/warehouse_failures.csv) | Section 3, how the warehouse runs end |
 | [`data/slam_error/training_aisle_rate.csv`](data/slam_error/training_aisle_rate.csv) | Section 3, aisle success during training, per 100 epochs |
+| [`data/slam_error/a43_epoch7000_warehouse.csv`](data/slam_error/a43_epoch7000_warehouse.csv) | Section 3, the 30 warehouse runs of A43 at epoch 7000 |
+| [`data/slam_error/a43_turn_probe.csv`](data/slam_error/a43_turn_probe.csv) | Section 3, controlled test without SLAM, one row per condition |
 
 Scripts: `scripts/analysis/slam_error_analysis.py` (sections 1-2; `--from_csv` repeats them from `per_run.csv` without the raw
-files) and `scripts/analysis/a43_warehouse_analysis.py` (section 3; needs the local logs and videos for the last two
+files), `scripts/analysis/probe_a43_turn.py` + `a43_turn_summary.py` (section 3, controlled test; needs Isaac Sim) and `scripts/analysis/a43_warehouse_analysis.py` (section 3; needs the local logs and videos for the last two
 figures). The raw `.npz` files are in `output/` (git-ignored).
 
 One outlier: A43, maze 20, start 1, noise 0 lost tracking early (mean error 19.7 m) and failed. It is included.

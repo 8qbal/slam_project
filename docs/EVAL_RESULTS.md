@@ -57,6 +57,14 @@ Observations (two training runs per condition, p values not corrected for the fo
 
 SLAM error of these 480 runs and why A43 fails in the warehouse: [`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md).
 
+**Limit found on 2026-12-24:** warehouse success changes a lot between checkpoints of the same training run (A43: 35 of 64 at
+epoch 6900, 6 of 64 at epoch 7500; B43: 5 of 64 at epoch 6500, 41 of 64 at epoch 7500). The seed-43 warehouse gap depends on the
+checkpoint and is not evidence for the training pose alone.
+
+**Tested at six checkpoints per policy (2026-12-25, 1920 runs):** [`CHECKPOINT_COMPARISON.md`](CHECKPOINT_COMPARISON.md). Without noise,
+A vs B is 137 vs 124 of 240 with seed 42 and 88 vs 137 with seed 43; at noise 5 it is 112 vs 102 and 75 vs 93. So "B is ahead without
+noise with both seeds" holds for the checkpoints above, not for the average over checkpoints.
+
 ## 2. How it was tested
 
 ### Several starts per world (planned 2026-12-23, set before the runs)

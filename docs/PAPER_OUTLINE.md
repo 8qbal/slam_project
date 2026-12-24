@@ -26,8 +26,12 @@ Success of 60 runs (20 unseen worlds x 3 starts), cuVSLAM pose in the evaluation
 | A: trained with the true pose | 38 | 19 | 30 | 16 |
 | B: trained with the cuVSLAM pose | 43 | 46 | 28 | 27 |
 
-Without noise B did better with both training seeds, clearly only with seed 43 (p = 0.007; seed 42: p = 0.44). With noise
-there is no consistent difference. This is an observation from two training runs per condition, not a general rule.
+At these checkpoints B did better without noise with both training seeds, clearly only with seed 43 (p = 0.007; seed 42: p = 0.44).
+With noise there is no consistent difference.
+
+Over six checkpoints per policy (240 runs each), A vs B is 137 vs 124 (seed 42) and 88 vs 137 (seed 43) without noise, 112 vs 102 and
+75 vs 93 at noise 5. So neither training pose is consistently better, and the result depends strongly on the checkpoint
+([`CHECKPOINT_COMPARISON.md`](CHECKPOINT_COMPARISON.md)). This is an observation from two training runs per condition, not a general rule.
 Details: [`EVAL_RESULTS.md`, section 1](EVAL_RESULTS.md#1-main-result-a-vs-b-two-training-seeds-three-starts-2026-12-23).
 
 ## Claims and status
@@ -39,7 +43,7 @@ Details: [`EVAL_RESULTS.md`, section 1](EVAL_RESULTS.md#1-main-result-a-vs-b-two
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
 | C4 | A high level trained on one fixed map memorizes its route (100 % on Map A, 0 % on Map B). Training on random worlds transfers: with racks, 94 % on Map A and 62 % on Map B (random start, GT pose) | `EVAL_RESULTS.md` section 6, E5 | done for the Oct setup; Map B fails from the fixed start (0 of 5). The current high level is not yet run on Maps A / B |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 stereo on the same drive (mean error Map A 0.47 vs 1.6 m, Map B 0.19 vs 2.2-2.6 m) | `EVAL_2026-10-26.md` section 6, `cuvslam.md` | one drive per map |
-| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | `EVAL_RESULTS.md` sections 1-6 | **not shown as a general claim**: see the main result above. The Oct study (MLP, Map B) pointed the other way: B 16 % (2 seeds), A 79 % (1 seed) |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | `EVAL_RESULTS.md` sections 1-6, `CHECKPOINT_COMPARISON.md` | **not shown as a general claim**: see the main result above. The Oct study (MLP, Map B) pointed the other way: B 16 % (2 seeds), A 79 % (1 seed) |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 question. It needs a high level that reaches the goal with the true pose (C4) and one cuVSLAM tracker per training env
@@ -158,7 +162,7 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 | Tab. 1 | Low-level reward: literal vs Isaac Lab | `docs/low_level_reward.md` |
 | Tab. 2 | Gait symmetry: duty per foot and turn rates for each policy | same |
 | Tab. 3 | High-level training worlds (E5): success, collisions, steps | `EVAL_RESULTS.md` section 6 |
-| Tab. 4 | A / B comparison (E6) | `EVAL_RESULTS.md` section 1 |
+| Tab. 4 | A / B comparison (E6) | `EVAL_RESULTS.md` section 1, `CHECKPOINT_COMPARISON.md` |
 | Tab. 5 | System load (E7) | script exists |
 
 ## Limits to state in the paper
@@ -166,6 +170,8 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 - Simulation only.
 - A vs B: two training runs per condition, and A depends strongly on the training seed (38 vs 19 of 60 without noise).
   The A of seed 42 is a picked checkpoint (epoch 7400); the other three are epoch 7500, for seed 43 fixed in advance.
+- Success changes strongly between checkpoints of one run (up to 13 of 20 in the warehouses within 200 epochs): report the mean and range
+  over checkpoints.
 - The three starts are the same three offsets in all 20 worlds.
 - cuVSLAM hardly drifts in the training worlds without added noise, so the drift in the tests comes from synthetic image
   noise.

@@ -44,6 +44,8 @@ every warehouse), noise 5: 7 vs 7. **Three starts per world (2026-12-23, of 60),
 46 (seed 43); noise 5: 30 vs 28, 16 vs 27.** Before 2026-12-23 `eval_nav_protocol.py --run_seed` did not change the start
 (fixed), so the 15- and 23-run tests have one start per world. Report all of this as observations from one training run per policy and seed, not a
 general rule; one run per world is noisy (a video rerun flipped 13 of 80 results).
+**Six checkpoints per policy (2026-12-25, of 240), A vs B: no noise 137 vs 124 (seed 42), 88 vs 137 (seed 43); noise 5: 112 vs 102,
+75 vs 93** (`docs/CHECKPOINT_COMPARISON.md`): no consistent winner, success swings strongly between checkpoints.
 Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
 9-dim high level above is the paper version and the Oct 2026 study. See `docs/EVAL_RESULTS.md` and `docs/HISTORY.md`.
 

@@ -6,6 +6,8 @@ Start with `EVAL_RESULTS.md` for the results and `SYSTEM.md` for how it works.
 | --- | --- |
 | [`EVAL_RESULTS.md`](EVAL_RESULTS.md) | What did we measure? A vs B first, older tests below |
 | [`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md) | Does SLAM error explain the failures? And why A43 fails in the warehouse |
+| [`CHECKPOINT_COMPARISON.md`](CHECKPOINT_COMPARISON.md) | Does A vs B depend on the checkpoint? Six checkpoints per policy, 1920 runs |
+| [`GALLERY.md`](GALLERY.md) | What does it look like? Pictures of the worlds, robot tracks and runs |
 | [`PAPER_OUTLINE.md`](PAPER_OUTLINE.md) | What will the paper say? Claims, sections, configuration, limits |
 | [`SYSTEM.md`](SYSTEM.md) | How do the parts connect? Diagram, inputs and outputs of each policy |
 | [`DESIGN_DECISIONS.md`](DESIGN_DECISIONS.md) | Why is it built this way? And which choices are only a guess |

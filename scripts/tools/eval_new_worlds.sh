@@ -8,7 +8,7 @@
 # Results: <out dir>/results.log, one line "<label> s<noise> <world><seed>: PROTO RESULT ...". Safe to start again:
 # finished runs are skipped; a run without a result is tried up to 3 times; 15 min timeout per run.
 # RUN_SEED=2 draws another start for every world (default 42 = start 1 in the docs, 2 and 3 = starts 2 and 3); use another <out dir> for each start.
-# SEEDS="11" or SIGMAS="0" limit the runs (for a quick check). VIDEO=1 also records each run (top view) to
+# SEEDS="11", WORLDS="wh" or SIGMAS="0" limit the runs (for a quick check). VIDEO=1 also records each run (top view) to
 # <out dir>/<label>_s<noise>_<world><seed>/videos/clip_0000.mp4; recording changes the run (without it, runs are
 # deterministic), so keep the results of an evaluation without VIDEO as the official ones.
 cd "$(dirname "$0")/../.." || exit 1
@@ -19,7 +19,7 @@ L=${3:?label}
 export SPOT_VSLAM_HL_LSTM=1 SPOT_VSLAM_LOW_LEVEL_CKPT=${SPOT_VSLAM_LOW_LEVEL_CKPT:-policies/walls_soft_mirror_turn/model.pth}
 mkdir -p "$O"; touch "$O/results.log"; echo "$CK" > "$O/checkpoint_$L.txt"
 for seed in ${SEEDS:-11 12 13 14 15 16 17 18 19 20}; do
-  for world in maze wh; do
+  for world in ${WORLDS:-maze wh}; do
     case $world in
       maze) task=Spot-Nav-SmallMaze-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_MAZE_SEED; view="0 -8 20 --lookat 0 -1 0" ;;
       wh) task=Spot-Nav-Warehouse-cuVSLAM-Depth-Play-v0; var=SPOT_VSLAM_WAREHOUSE_SEED; view="0 -16 36 --lookat 0 -3 0" ;;

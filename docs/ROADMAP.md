@@ -6,15 +6,16 @@ What is still open, by topic. Finished work is in `HISTORY.md` (same section num
 
 - **Low level:** done. `walls_soft_mirror_turn` walks without a limp and turns in place. It stays fixed.
 - **High level:** A (trained with the true pose) and B (trained with the cuVSLAM pose) are trained with two seeds each.
-- **A vs B:** measured on 20 unseen worlds with three starts. Without noise B is ahead with both seeds (clearly only with
-  seed 43); with camera noise there is no consistent difference. Reported as an observation.
-- **Next:** write up. A third training seed only if the paper needs more than an observation.
+- **A vs B:** measured on 20 unseen worlds with three starts, and at six checkpoints per policy (`CHECKPOINT_COMPARISON.md`).
+  No consistent winner: over the checkpoints seed 42 is about even, with seed 43 B is ahead (clearly only without noise). The result
+  depends strongly on the checkpoint. Reported as an observation.
+- **Next:** write up. More training seeds only if the paper needs more than an observation.
 
 ## Rules for every experiment
 
 - Change one thing at a time. Keep the low level, task, rewards and training budget fixed unless that is what is tested.
 - Compare policies under the same evaluation (worlds, starts, goals, SLAM system, commanded speed).
-- Fix the checkpoint and the test before the runs.
+- Fix the checkpoint and the test before the runs, and also report the spread over several checkpoints.
 
 ## Paper comparisons
 

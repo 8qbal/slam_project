@@ -2,15 +2,18 @@
 
     uv run --no-sync --with imageio-ffmpeg python scripts/analysis/a43_warehouse_analysis.py
 
-Run ``slam_error_analysis.py`` first. Three steps; the last two are skipped when their local raw files are missing:
+Run ``slam_error_analysis.py`` first. Four steps; the last three are skipped when their local raw files are missing:
 
 1. docs/data/slam_error/warehouse_failures.csv: how the failed warehouse runs end, from per_run.csv.
 2. docs/data/slam_error/training_aisle_rate.csv + figure: success on the aisle task during training (TensorBoard logs).
 3. docs/img/slam_error/a43_b43_warehouse_tracks.png: robot tracks taken from the top-view videos of start 1, no noise.
    The videos are repeats of the evaluation runs (recording changes a run), so they show the behaviour, not the score.
+4. docs/data/slam_error/a43_epoch7000_warehouse.csv: the same warehouse runs (no noise) with A43 at epoch 7000. A
+   diagnosis only: the fixed checkpoint, epoch 7500, stays the reported one.
 """
 
 import glob
+import re
 import subprocess
 
 import matplotlib.pyplot as plt
@@ -127,7 +130,40 @@ def tracks():
     fig.savefig(IMG / "a43_b43_warehouse_tracks.png", dpi=90)
 
 
+def epoch7000():
+    out = ROOT / "output/a43_ep7000"
+    if not out.exists():
+        print("no runs in", out)
+        return
+    old = {(r["world_seed"], r["start"]): r for r in read_runs()
+           if (r["policy"], r["cam_noise"], r["world"]) == ("A43", 0, "warehouse")}  # fmt: skip
+    table = []
+    for start, folder in ((1, "start_42"), (2, "start_2"), (3, "start_3")):
+        for line in (out / folder / "results.log").read_text().splitlines():
+            m = re.match(r"A43e7000 s0 wh(\d+): .*per-run success \[(\d)\] steps \[(\d+)\] coll \[(\d+)\]", line)
+            if not m:
+                continue
+            w, ok, steps, coll = map(int, m.groups())
+            z = np.load(out / folder / f"A43e7000_s0_wh{w}.npz")
+            live = z["live"][:, 0] > 0
+            err, dist = z["err"][live, 0], z["dist"][live, 0]
+            table.append({
+                "world_seed": w, "start": start, "goal_side": "right" if w in RIGHT else "left",
+                "success_epoch7000": ok, "success_epoch7500": old[w, start]["success"], "steps": steps,
+                "collisions": coll, "err_mean": err.mean(), "dist_min": dist.min(), "dist_end": dist[-1],
+            })  # fmt: skip
+    assert len(table) == 30
+    bad = [r for r in table if not r["success_epoch7000"]]
+    for side in ("left", "right"):
+        rows = [r for r in table if r["goal_side"] == side]
+        print("epoch 7000, goal", side, sum(r["success_epoch7000"] for r in rows), "of", len(rows))
+    print("failed", len(bad), "ending far", sum(r["dist_end"] > FAR for r in bad), "median closest, end",
+          *(np.median([r[k] for r in bad]) for k in ("dist_min", "dist_end")))  # fmt: skip
+    write_csv("a43_epoch7000_warehouse.csv", table)
+
+
 if __name__ == "__main__":
     failures()
     training()
     tracks()
+    epoch7000()
