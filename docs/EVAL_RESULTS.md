@@ -55,6 +55,8 @@ Observations (two training runs per condition, p values not corrected for the fo
 - Without noise the scores hardly depend on the start (at most 1 of 20 between starts), so the large gap between A42
   and A43 comes from training, not from the start. At noise 5 they vary more (A42: 8, 8, 14).
 
+SLAM error of these 480 runs and why A43 fails in the warehouse: [`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md).
+
 ## 2. How it was tested
 
 ### Several starts per world (planned 2026-12-23, set before the runs)

@@ -67,6 +67,13 @@ bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_s43 A43
 RUN_SEED=2 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_worlds_start2 A43   # another start
 ```
 
+SLAM error vs success of the 480 A / B runs, no simulation (`docs/SLAM_ERROR_ANALYSIS.md`):
+
+```bash
+uv run --no-sync python scripts/analysis/slam_error_analysis.py --from_csv   # without the flag: from the raw output/ files
+uv run --no-sync --with imageio-ffmpeg python scripts/analysis/a43_warehouse_analysis.py
+```
+
 ## Folders
 
 | Folder | What |
@@ -75,4 +82,5 @@ RUN_SEED=2 bash scripts/tools/eval_new_worlds.sh <checkpoint.pth> output/new_wor
 | `high_level/` | SB3 high level on a frozen low level (the paper checkpoint) |
 | `slam/` | ORB-SLAM3 / Nav2 test loops on `Spot-test180-v0` (`test_rotate_180.py`: ORB-SLAM3 stress test, 2 full spins then a straight line, SLAM vs GT), cuVSLAM checks |
 | `tools/` | tables and plots |
+| `analysis/` | analysis of finished evaluation runs |
 | `legacy/` | old scripts, not part of the pipeline (see its README) |

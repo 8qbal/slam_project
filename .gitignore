@@ -76,3 +76,4 @@ tests/
 
 # CSV logs
 *.csv
+!docs/data/**/*.csv
