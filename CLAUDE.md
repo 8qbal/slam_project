@@ -128,6 +128,7 @@ scripts/           README.md = run commands
 output/            git-ignored run outputs: checkpoints/high_level{,_paper}, tensorboard/, dense_map/, test results
 policies/          final paper-version checkpoints (low levels, SB3 high level) + their yaml; README has sources
 references/        the paper (main.pdf), its bibliography, and paper-vs-code notes
+paper/             our paper in LaTeX (SAGE class); build: cd paper && latexmk
 source/spot_vslam/
   config/          Isaac Sim extension manifest
   launch/          ROS 2 launch file + nav2_params.yaml
