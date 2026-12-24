@@ -23,8 +23,8 @@ What is still open, by topic. Finished work is in `HISTORY.md` (same section num
 | 1 | Low level: old vs. new reward | literal Eqs. 2-6 / Isaac Lab Spot functions | measured; one table left | 1 |
 | 2 | Low level: training terrain | reference / rough / obstacles / walls | done | 1 |
 | 3 | Low level: depth and sensor noise | without / with noise | done (small check) | 1 |
-| 4 | ORB-SLAM3 vs. cuVSLAM | SLAM system (IMU / Kalman filter optional) | one drive per map; benchmark open | 2, 3 |
-| 5 | High level with different SLAM | GT / ORB-SLAM3 / cuVSLAM | done for the Oct policies, not for the current ones | 4 |
+| 4 | ORB-SLAM3 vs. cuVSLAM | SLAM system | closed: one drive per map, the reason for using cuVSLAM | 2 |
+| 5 | High level with different pose sources | GT / cuVSLAM | done for the Oct policies (also ORB-SLAM3), not for the current ones | 4 |
 | 6 | High level: pose source in training (A / B) | GT / cuVSLAM | done, two seeds | 5 |
 
 ## 1. Low level
@@ -35,9 +35,10 @@ What is still open, by topic. Finished work is in `HISTORY.md` (same section num
 
 ## 2. SLAM benchmark
 
-- [ ] Offline benchmark on the recorded data: ORB-SLAM3 vs. cuVSLAM with matched camera inputs and IMU use. evo
-      ATE/RPE, tracking failures, recovery.
-- [ ] Online benchmark with the same fixed policy: total latency (image capture → pose used by the policy), SLAM
+The project uses cuVSLAM. More ORB-SLAM3 tests were dropped on 2026-12-24; the October results stay
+(`EVAL_2026-10-26.md` section 6).
+
+- [ ] Online benchmark of cuVSLAM with a fixed policy: total latency (image capture → pose used by the policy), SLAM
       time per frame, CPU/GPU. Check whether sharing the GPU with Isaac Lab becomes the new bottleneck.
 
 ## 3. IMU and Kalman filter
@@ -52,11 +53,11 @@ What is still open, by topic. Finished work is in `HISTORY.md` (same section num
       is lost, delay between SLAM poses) and which measurements it fuses (SLAM pose, IMU, leg odometry). If yes,
       compare with and without it with evo and the same runs.
 
-## 4. High level with different SLAM
+## 4. High level with different pose sources
 
 Same low level, same high level (A), same maps and start / goal.
 
-- [ ] Pose source in `Spot-Nav-*-Play`: GT / ORB-SLAM3 / cuVSLAM / cuVSLAM + IMU (+ Kalman filter if section 3 adds
+- [ ] Pose source in `Spot-Nav-*-Play`: GT / cuVSLAM / cuVSLAM + IMU (+ Kalman filter if section 3 adds
       one). During GT runs keep SLAM running in the background so the compute load matches.
 - [ ] Measure per pose source: success %, collisions, steps, time (Table 9), pose error (evo), tracking failures,
       latency, CPU/GPU/RAM (Tables 7-8).

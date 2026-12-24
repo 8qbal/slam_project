@@ -82,7 +82,7 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 | E1 | Low level: reward | terrain, obs, PPO | literal Eqs. 2-6 / Isaac Lab functions | tracking error, gait pattern, falls | done |
 | E2 | Low level: terrain | reward, PPO | reference / rough / obstacles / walls | speed error, turn, wall contact, resets | done (walls chosen) |
 | E3 | Low level: symmetry and turning | walls terrain | plain / diagonal penalty / foot-duty penalty / mirror loss / + turn commands | foot duty, swing time, wz at vx 0 and 0.5 | done, one seed each |
-| E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | one drive per map, **more drives TBD** |
+| E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | done: one drive per map, no more planned |
 | E5 | High level: training worlds | low level, PPO, reward | fixed Map A / random mazes / + halls / + racks | success, collisions, steps on Maps A and B | done (Oct setup) |
 | E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success, SLAM pose error | done: two training seeds, 20 worlds, three starts, camera noise 0 and 5 |
 | E7 | System load (reference Tables 7-8) | | RL / + VSLAM / + TSDF | FPS, CPU, RAM, disk | script exists, **rerun with new policies TBD** |
@@ -174,11 +174,11 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 - One training seed per low-level policy: small differences between low-level variants are not claims.
 - The reference's Map C and high-level training maze are lost, so there is no test on them. The high-level reward and
   the training worlds are ours; the reference gives neither.
-- cuVSLAM and ORB-SLAM3 are compared on one drive per map so far.
+- cuVSLAM and ORB-SLAM3 are compared on one drive per map only. A and B were trained and tested with cuVSLAM, not ORB-SLAM3.
 
 ## Still open
 
-- E4: more drives. E7: rerun with the current policies.
+- E7: rerun with the current policies.
 - The current high level (LSTM) on Maps A and B.
 - A third training seed for A and B, only if the paper needs more than an observation.
 - Write up; fill the TBD cells.
