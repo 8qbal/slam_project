@@ -1,7 +1,7 @@
 # History: what was done, by topic
 
 Record of finished work, with dates and run names. What is still open is in `ROADMAP.md`; the results with their tables are in
-`EVAL_RESULTS.md`. The section numbers match the roadmap.
+`EVAL_RESULTS.md` (current) and `EVAL_ARCHIVE.md` (older). The section numbers match the roadmap.
 
 Items of our proposal: 1 cuVSLAM (section 2), 2 SLAM benchmark (2), 3 Kalman filter / IMU (3, open), 4 depth noise (1),
 5 tracking signals (5, dropped 2026-11-30), 6 goal observation (0), 7 hopping gait (1).
@@ -18,7 +18,7 @@ Items of our proposal: 1 cuVSLAM (section 2), 2 SLAM benchmark (2), 3 Kalman fil
 - [x] Map A / B training is a memory test (fixed start and goal): the Map A policy reaches Map A 100 % and Map B 0 %.
       Condition A is now `policies/nav_hall_racks` (`Spot-Nav-HallRacks-v0`: random mazes + halls with wall rows,
       doorways, shelves and open racks; Table 9 protocol with GT pose: Map A 94 %, Map B 62 % with random starts, see
-      `docs/EVAL_RESULTS.md` E5). Map B's fixed start still sticks inside the rack (posts 0.6 m apart); a tight-rack
+      `docs/EVAL_ARCHIVE.md` E5). Map B's fixed start still sticks inside the rack (posts 0.6 m apart); a tight-rack
       version is optional and not needed for section 4.
 - [x] Paper policies trained: low level `Spot-Paper-v0`, high level with GT pose (condition A).
 - [x] E0, the current system measured: latency, pose error, tracking failures, CPU/GPU, navigation (Table 9),
@@ -111,8 +111,8 @@ task ids remain in the repo.
 
 - [x] Many envs with SLAM in the loop need one tracker per env (easier with in-process cuVSLAM).
 - [x] Train two high-level policies with the same low level, task and reward (Oct 2026 study, MLP):
-  - [x] A: GT pose (section 1's retrained high level): `policies/nav_hall_racks`, control `ctrl_A` with B's budget (`docs/EVAL_RESULTS.md`).
-  - [x] B (done 2026-10-21, results in `docs/EVAL_RESULTS.md` "A / B, final"): SLAM pose (`pose_source="slam"`, with cuVSLAM). Task `Spot-Nav-HallRacks-cuVSLAM-v0`
+  - [x] A: GT pose (section 1's retrained high level): `policies/nav_hall_racks`, control `ctrl_A` with B's budget (`docs/EVAL_ARCHIVE.md`).
+  - [x] B (done 2026-10-21, results in `docs/EVAL_ARCHIVE.md` "A / B, final"): SLAM pose (`pose_source="slam"`, with cuVSLAM). Task `Spot-Nav-HallRacks-cuVSLAM-v0`
         (2026-10-20): HallRacks worlds, one cuVSLAM stereo tracker per env (16), fine-tuned from `policies/nav_hall_racks`
         (epoch 7500). Smoke test: 5 epochs run, 62 fps (about 18 s per epoch, 2.4x slower than without SLAM), reward
         -2 -> 29 (GT run: 32-35). First test: 300 epochs (`--max_iterations 7800`, about 1.5 h), then Table 9 with
@@ -121,13 +121,13 @@ task ids remain in the repo.
         with cuVSLAM: 16/16, 7/16), and the policy also failed with GT pose. Cause: cuVSLAM could not track the plain
         grey, dark walls (median error 8.8 m, 83 % of the steps above 1.5 m), so B trained on a wrong pose. Fix: textured
         terrain and light in the B training task (median 0.23 m, 5 % above 1.5 m); GT tasks are unchanged.
-- [x] Evaluate A and B with the same SLAM system and scenarios (cuVSLAM, see EVAL_RESULTS).
+- [x] Evaluate A and B with the same SLAM system and scenarios (cuVSLAM, see `EVAL_ARCHIVE.md`).
 - [x] (2026-10-26) Also evaluate B with ORB-SLAM3 poses (`-Play` / `-Stereo-Play`) and with GT poses, no retraining
       (`docs/EVAL_2026-10-26.md` sections 4-5): does a policy trained on one SLAM carry over to another? ORB-SLAM3 is not
       used for training: it runs as one ROS 2 process for one robot, so it cannot give each of the parallel envs its own
       tracker.
 
-**Follow-up (Nov 2026), warehouse + maze worlds with an LSTM high level** (`docs/EVAL_RESULTS.md`, "A / B on warehouse +
+**Follow-up (Nov 2026), warehouse + maze worlds with an LSTM high level** (`docs/EVAL_ARCHIVE.md`, "A / B on warehouse +
 maze"):
 
 - [x] A (GT pose) trained and saved: `policies/nav_lstm_ep7400` / `_ep7460`, 19/23 with the true pose.
@@ -156,6 +156,10 @@ maze"):
       noise 5: 30 vs 28, 16 vs 27 (`docs/EVAL_RESULTS.md` section 1).
 - [x] (2026-12-23) Fixed: `eval_nav_protocol.py --run_seed` did not change the start (rl_games reseeded with the yaml
       seed). Older tests with several run seeds used one start per world.
+- [x] (2026-12-24) SLAM error vs success of the 480 runs, and why A43 fails in the warehouse: it lost the last left turn late in training
+      (`docs/SLAM_ERROR_ANALYSIS.md`).
+- [x] (2026-12-25) A vs B at six checkpoints per policy, 1920 runs: no consistent winner (`docs/CHECKPOINT_COMPARISON.md`).
+- [x] (2026-12-25) Dropped: the current policies on Maps A and B (`docs/EVAL_ARCHIVE.md`).
 
 ## Engineering
 

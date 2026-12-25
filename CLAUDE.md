@@ -35,19 +35,17 @@ The paper version is what the repo holds: low level `Spot-Paper-*` (`locomotion/
 
 **Current work (Nov 2026):** the high level `Spot-Nav-WarehouseMaze-*` with `SPOT_VSLAM_HL_LSTM=1` (14 inputs with
 depth sectors, LSTM, path reward, random mazes + warehouses). The paper compares A (trained on the GT pose) with B
-(trained on the cuVSLAM pose), both evaluated with cuVSLAM. Result so far (2026-11-30, 15 runs, A vs B) is mixed:
-no noise 11 vs 10, camera noise 5: 3 vs 10, noise 15: 6 vs 4; noise 5 over three sequences 11 vs 22 of 45, mostly one
-maze. On 20 new worlds: no noise 13 vs 14, noise 5: 8 vs 10 of 20. B retrained with camera noise 5 (2026-12-08,
-`policies/nav_lstm_cuvslam_noise5_ep7500`) is worse: 11 and 4 of 20 (epochs 7400 / 7460: 8 and 3 / 8 and 1).
-Second training seed (43, 2026-12-19, `policies/nav_lstm_{gt,cuvslam}_s43_ep7500`): no noise A 6 vs B 16 of 20 (A fails
-every warehouse), noise 5: 7 vs 7. **Three starts per world (2026-12-23, of 60), A vs B: no noise 38 vs 43 (seed 42), 19 vs
-46 (seed 43); noise 5: 30 vs 28, 16 vs 27.** Before 2026-12-23 `eval_nav_protocol.py --run_seed` did not change the start
-(fixed), so the 15- and 23-run tests have one start per world. Report all of this as observations from one training run per policy and seed, not a
-general rule; one run per world is noisy (a video rerun flipped 13 of 80 results).
-**Six checkpoints per policy (2026-12-25, of 240), A vs B: no noise 137 vs 124 (seed 42), 88 vs 137 (seed 43); noise 5: 112 vs 102,
-75 vs 93** (`docs/CHECKPOINT_COMPARISON.md`): no consistent winner, success swings strongly between checkpoints.
-Tracking-quality inputs (condition C) were dropped on 2026-11-30; their code and task ids stay. The
-9-dim high level above is the paper version and the Oct 2026 study. See `docs/EVAL_RESULTS.md` and `docs/HISTORY.md`.
+(trained on the cuVSLAM pose), both evaluated with cuVSLAM, two training seeds (42, 43), 20 unseen worlds. Results, A vs B:
+
+- Fixed checkpoints, three starts (2026-12-23, of 60): no noise 38 vs 43 (seed 42), 19 vs 46 (seed 43); noise 5: 30 vs 28, 16 vs 27.
+- Six checkpoints per policy (2026-12-25, of 240): no noise 137 vs 124, 88 vs 137; noise 5: 112 vs 102, 75 vs 93.
+- **No consistent winner; success swings strongly between checkpoints.** Report it as an observation, not a general rule.
+- B retrained with camera noise 5 (`policies/nav_lstm_cuvslam_noise5_ep7500`) was worse than both.
+- Dropped: Maps A / B for the current policies (2026-12-25, obsolete), more ORB-SLAM3 tests, tracking-quality inputs (condition C; code and
+  task ids stay).
+
+Before 2026-12-23 `eval_nav_protocol.py --run_seed` did not change the start (fixed), so older tests have one start per world. The 9-dim high
+level above is the paper version and the Oct 2026 study. Results: `docs/EVAL_RESULTS.md` (current), `docs/EVAL_ARCHIVE.md` (older).
 
 Paper maps (`PAPER_MAPS` in `assets/maps.py`; each map has one fixed start and goal, never random goals):
 
@@ -119,7 +117,7 @@ asset pack via `$ISAACSIM_ASSET_ROOT`; the low-level locomotion checkpoint comes
 ### Layout
 
 ```
-docs/              README.md (index), EVAL_RESULTS.md (results), ROADMAP.md (open work), HISTORY.md (finished work), SYSTEM.md
+docs/              README.md (index), EVAL_RESULTS.md (current results), EVAL_ARCHIVE.md (old results), ROADMAP.md (open work), HISTORY.md (finished work), SYSTEM.md
 scripts/           README.md = run commands
   rl_games/        train.py, play.py for any task (low level, navigation)
   high_level/      SB3 high level on a frozen low level: train_high_level_ppo.py, load_high_level.py (plays both

@@ -33,9 +33,11 @@ Run history: `docs/HISTORY.md`.
 | **Goal-distance curriculum** 2-6 m → 6-18 m | 6-18 m from the start | A first run stayed at about 20 % success, all of it short goals | `mdp/curriculums.py` |
 | Half of warehouse episodes are the **evaluation task** (goal deep in an aisle) | Random goals only | The first 3000-epoch run got 5/23 and 6/23 and its goals were never inside an aisle | `scripts/TRAIN_COMMANDS.txt` |
 | Initial std 0.37, entropy 0.002, **bounds loss 0.05** | Paper values (std 1, entropy 0.01, no bounds loss) | With std 1 / entropy 0.01 actions saturated; entropy 0 collapsed; bounds loss 1e-3 let the mean forward action reach about 3 | yaml comments |
-| Evaluate on **20 unseen worlds x 3 starts** (small maze, warehouse) | The 23-run set (5 worlds, used until Nov 2026), Table 9 on Map A / B | It tests the kinds of world the policy trains for, on layouts never used to pick a checkpoint. Map A / B are not yet run for these policies | `scripts/tools/eval_new_worlds.sh`, `docs/EVAL_RESULTS.md` |
+| Evaluate on **20 unseen worlds x 3 starts** (small maze, warehouse) | The 23-run set (5 worlds, used until Nov 2026), Table 9 on Map A / B | It tests the kinds of world the policy trains for, on layouts never used to pick a checkpoint. Map A / B are dropped for these policies (`docs/EVAL_ARCHIVE.md`) | `scripts/tools/eval_new_worlds.sh`, `docs/EVAL_RESULTS.md` |
 
-## High-level navigation, Oct 2026 setup (MLP, Map A / B)
+## High-level navigation, Oct 2026 setup (MLP, Map A / B), obsolete
+
+Replaced by the setup above; kept because the older results depend on it.
 
 | Decision | Alternatives | Why | Evidence / where |
 | --- | --- | --- | --- |
@@ -43,7 +45,7 @@ Run history: `docs/HISTORY.md`.
 | Action vx 0-1 m/s, wz +-0.4 rad/s, EMA alpha 0.25 | Wider ranges, no smoothing | Taken from the paper (Table 6, Eq. 7); alpha 0.25 prevents step changes from upsetting the gait | `mdp/actions.py` |
 | Reward: **+5 per metre towards the goal, +10 on success, -0.01 per step, -5 on contact** | Sparse success only, paper reward | The paper gives no high-level reward. Progress shaping is the simplest signal that scales to any map; weights are per-step values divided by the step time because Isaac Lab multiplies rewards by it | `navigation_env_cfg.py` |
 | **PPO of Table 6 mapped to rl_games**: 16 envs x horizon 64 = 1024 per update, batch 128, 4 epochs, 500k steps (490 epochs) | SB3 directly | The paper used SB3 (256 steps x 4 envs). The rest of our stack is rl_games; both give 1024 samples per update | `agents/rl_games_ppo_cfg.yaml` |
-| 400 steps per training episode, 3000 per evaluation run | Same length for both | Both from the paper (Tables 6, 9). Successful paper runs took 1230-1540 steps. Our policies reach Map A in 360-430 steps with GT pose, but a 400-step test cut off slow runs and counted a contact as the end, which is not Table 9 | `docs/EVAL_RESULTS.md`, E5 |
+| 400 steps per training episode, 3000 per evaluation run | Same length for both | Both from the paper (Tables 6, 9). Successful paper runs took 1230-1540 steps. Our policies reach Map A in 360-430 steps with GT pose, but a 400-step test cut off slow runs and counted a contact as the end, which is not Table 9 | `docs/EVAL_ARCHIVE.md`, E5 |
 | **Train with ground-truth pose** (+ noise 0.01), evaluate with SLAM | Train with SLAM in the loop | The paper does the same. Parallel training needs one tracker per env; ORB-SLAM3 runs as one ROS 2 process and keeps its origin after a reset. Condition B is the SLAM-in-the-loop variant | `docs/HISTORY.md` sections 4, 5 |
 | **Random mazes** for training (64 tiles, random start, heading and goal each reset) | Train on Map A or B, rebuild the lost `flat_maze.usd` | A fixed start and goal lets the policy memorize the route: the Map A model reached the goal in 100 % of runs on Map A and 0 % on Map B (E5). The original training maze is lost, and the paper itself calls its training variety limited. Maps A and B stay unseen for evaluation | `tasks/navigation/mdp/maze.py` |
 | Maze made from **terrain tiles + flat patches** | USD mazes, one per env | No USD asset exists; terrain tiles are generated in code, each reset can move an env to another tile, and flat patches give start and goal spots that are 0.7 m clear of walls | `maze.py` (`reset_in_maze`) |
@@ -73,7 +75,7 @@ Run history: `docs/HISTORY.md`.
 
 | Item | Problem | What would settle it |
 | --- | --- | --- |
-| A / B result | Two training seeds per condition, and A depends strongly on the seed (38 and 19 of 60 without noise). The A of seed 42 is a picked checkpoint (best of 8) | More training seeds, or report it as an observation (current choice) |
+| A / B result | Two training seeds per condition, and A depends strongly on the seed (38 and 19 of 60 without noise). The A of seed 42 is a picked checkpoint (best of 8). The result also changes with the checkpoint (`docs/CHECKPOINT_COMPARISON.md`) | More training seeds, or report it as an observation with the spread over checkpoints (current choice) |
 | Training worlds for A / B | cuVSLAM hardly drifts there (median 0.13-0.23 m); added Gaussian camera noise gives mixed A / B results (B ahead at level 5 mostly in one maze; not at 15; no consistent difference on 20 new worlds with two training seeds; B trained with noise 5 was worse than both there) | B trained with noise 5 (tried, worse), other kinds of degradation (blur, low light) |
 | Base velocity from the simulator | The high level reads vx, vy, wz from the simulator, so a policy with memory could partly make up for a wrong SLAM pose | Take them from SLAM or add noise, or state it as a limit |
 | Rack opening (0.86-1.26 m between the posts) | Guess. Map B's posts are 0.2 m wide with 0.6 m between them, so ours are looser; the racks policy sticks inside Map B's rack (9 of 9 failed runs) | A tight-rack version (0.6-1.1 m, 0.2 m posts) fine-tuned from `nav_hall_racks` |

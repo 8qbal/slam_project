@@ -29,9 +29,8 @@ goal (known exactly)        depth image 80x60
   a recurrent (LSTM) high-level policy that reaches a goal in random layouts of mazes and warehouses.
 - **Three pose sources, one policy.** Ground truth, cuVSLAM stereo (one tracker per environment, so training runs with
   SLAM in the loop), and ORB-SLAM3 RGB-D or stereo over ROS 2. The pose is the only observation that is swapped.
-- **Paper evaluation protocol.** `scripts/tools/eval_nav_protocol.py` runs Table 9 (3000 steps, collisions counted,
-  success = goal radius), with random starts and SLAM pose error against ground truth. The current LSTM policies are checked
-  with `scripts/tools/run_eval_set.sh` instead.
+- **Evaluation on unseen worlds.** `scripts/tools/eval_new_worlds.sh` tests a policy in 20 mazes and warehouses it never saw, with and
+  without camera noise, and records the SLAM pose error against ground truth.
 - **Procedural training worlds.** Random mazes and warehouses (rack rows and aisles), built from terrain tiles.
 
 ## Getting Started
@@ -73,12 +72,16 @@ Sim fits on a 15 GB machine at a time. Commands for play, evaluation and SLAM te
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is still open |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | What was done, by topic |
 | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | Why each choice was made, and what is only a guess |
-| [`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md) | All evaluation results, newest first |
+| [`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md) | Results of the current policies: A vs B |
+| [`docs/CHECKPOINT_COMPARISON.md`](docs/CHECKPOINT_COMPARISON.md) | A vs B at six checkpoints per policy |
+| [`docs/SLAM_ERROR_ANALYSIS.md`](docs/SLAM_ERROR_ANALYSIS.md) | SLAM error vs success, why one policy fails in the warehouse |
+| [`docs/EVAL_ARCHIVE.md`](docs/EVAL_ARCHIVE.md) | Older results, obsolete |
 | [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) | Paper outline: claims, experiments, configuration, limits |
 | [`docs/low_level_reward.md`](docs/low_level_reward.md) | Low-level reward, PPO settings, gait fixes (mirror loss) |
 | [`docs/cuvslam.md`](docs/cuvslam.md) | cuVSLAM setup, frames, accuracy against ground truth |
 | [`references/README.md`](references/README.md) | Paper settings and where they live in the code |
 | [`policies/README.md`](policies/README.md) | Trained checkpoints, source runs, SHA-256 |
+| [`paper/README.md`](paper/README.md) | Our paper in LaTeX |
 
 ## Tasks
 
@@ -88,8 +91,8 @@ Sim fits on a 15 GB machine at a time. Commands for play, evaluation and SLAM te
 | `Spot-Nav-WarehouseMaze-Depth-v0` | **Current high level**, condition A: ground-truth pose (14 inputs) |
 | `Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0` | Condition B: cuVSLAM pose in training (14 inputs) |
 | `Spot-Nav-{SmallMaze,Warehouse}-{GT,cuVSLAM}-Depth-Play-v0` | Evaluation of A and B |
-| `Spot-Nav-HallRacks-v0`, `-cuVSLAM-v0` | Oct 2026 study: MLP high level, A / B |
-| `Spot-Nav-Map{A,B}-GT-Play-v0` / `-cuVSLAM-Play-v0` / `-Play-v0` / `-Stereo-Play-v0` | Paper maps A and B with GT, cuVSLAM, ORB-SLAM3 RGB-D, ORB-SLAM3 stereo (9-dim policies) |
+| `Spot-Nav-HallRacks-v0`, `-cuVSLAM-v0` | Obsolete: Oct 2026 study, MLP high level, A / B |
+| `Spot-Nav-Map{A,B}-GT-Play-v0` / `-cuVSLAM-Play-v0` / `-Play-v0` / `-Stereo-Play-v0` | Obsolete: maps A and B of the reference draft, with GT, cuVSLAM, ORB-SLAM3 RGB-D, ORB-SLAM3 stereo (9-dim policies) |
 | `Spot-Nav-Maze-v0`, `Spot-Nav-Hall-v0` | Earlier high-level training worlds |
 | `Spot-Paper-high-level-*` | The SB3 high level |
 | `Spot-test180-v0` | SLAM test env |
@@ -98,48 +101,30 @@ Task ids of trained policies never change. Config files are under `source/spot_v
 
 ## Results so far
 
-**Current study (Nov 2026):** LSTM high level, warehouse + maze worlds, 23-run evaluation; two training seeds since Dec 2026 (last table).
+**A** = high level trained with the ground-truth (GT) pose, **B** = trained with the cuVSLAM pose. Both are tested with the cuVSLAM pose in 20
+unseen worlds (10 mazes, 10 warehouses).
 
-| Policy (pose in the evaluation) | Best checkpoint | Range over checkpoints |
-| --- | --- | --- |
-| A: GT pose in training (true pose) | 19/23 | 6-19 (8 checkpoints) |
-| B: cuVSLAM pose in training (cuVSLAM) | 15/23 | 7-15 (6 checkpoints) |
+Success of 60 runs (three starts per world, checkpoints fixed for the evaluation, epoch 7400 / 7500):
 
-The two rows use different pose sources, so they do **not** compare A with B. Same pose source (cuVSLAM), 15 runs,
-2026-11-30:
-
-| Policy | No noise | Camera noise 5 | Camera noise 15 |
-| --- | --- | --- | --- |
-| A: GT pose in training | 11/15 | 3/15 | 6/15 |
-| B: cuVSLAM pose in training | 10/15 | 10/15 | 4/15 |
-
-Mixed: B is ahead only at noise 5 (22 vs 11 of 45 over three noise sequences, mostly from one maze). One training
-seed and five worlds. On 20 new worlds: no noise A 13/20, B 14/20; noise 5 A 8/20, B 10/20 (no clear difference).
-The 15 runs are repeats of one start per world (a seeding bug, fixed 2026-12-23).
-
-Two training seeds, the same 20 new worlds, three starts per world (2026-12-23), success of 60:
-
-| Policy | No noise, seed 42 | No noise, seed 43 | Noise 5, seed 42 | Noise 5, seed 43 |
+| Policy | No noise, seed 42 | No noise, seed 43 | Camera noise 5, seed 42 | Camera noise 5, seed 43 |
 | --- | --- | --- | --- | --- |
-| A: GT pose in training | 38 | 19 | 30 | 16 |
-| B: cuVSLAM pose in training | 43 | 46 | 28 | 27 |
+| A | 38 | 19 | 30 | 16 |
+| B | 43 | 46 | 28 | 27 |
 
-Without noise B did better with both seeds (clearly only with seed 43); with noise there is no consistent difference.
-This is an observation from two training runs per condition, not a general rule.
-Details in `docs/EVAL_RESULTS.md`.
+Success of 240 runs (six checkpoints per policy, epochs 6500-7500, two starts per world):
 
-**Earlier study (Oct 2026):** MLP high level on halls with racks, paper maps A and B, cuVSLAM pose, random starts,
-1300 extra epochs from `nav_hall_racks`. B has two training seeds, A has one.
+| Policy | No noise, seed 42 | No noise, seed 43 | Camera noise 5, seed 42 | Camera noise 5, seed 43 |
+| --- | --- | --- | --- | --- |
+| A | 137 | 88 | 112 | 75 |
+| B | 124 | 137 | 102 | 93 |
 
-| Policy | Map A | Map B |
-| --- | --- | --- |
-| A: GT pose in training (control, seed 2) | 20/24 | 19/24 (79 %) |
-| B: cuVSLAM pose | 54/56 | 9/56 (28 % and 0 % per seed) |
+**No consistent winner.** The result depends strongly on the checkpoint, and there are only two training seeds per condition, so this is an
+observation, not a general rule.
 
-Training with the SLAM pose did worse than training with the true pose on Map B. Full tables and caveats:
-[`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md).
+![Success by checkpoint](docs/img/checkpoints/success_by_checkpoint.png)
 
-![Map B trajectories](docs/img/mapB_racks_policy_trajectories.png)
+Details: [`docs/EVAL_RESULTS.md`](docs/EVAL_RESULTS.md) and [`docs/CHECKPOINT_COMPARISON.md`](docs/CHECKPOINT_COMPARISON.md). Older studies (Maps A
+and B, Oct 2026): [`docs/EVAL_ARCHIVE.md`](docs/EVAL_ARCHIVE.md).
 
 ## Repository layout
 
@@ -147,7 +132,8 @@ Training with the SLAM pose did worse than training with the true pose on Map B.
 docs/              system, roadmap, design decisions, paper outline, measurements
 scripts/           rl_games/ (train, play), tools/ (evaluation, analysis), slam/ (SLAM tests), high_level/ (SB3), legacy/
 policies/          final checkpoints with their yaml and SHA-256
-references/        the paper, its bibliography, paper-vs-code notes
+references/        the reference draft, its bibliography, paper-vs-code notes
+paper/             our paper (LaTeX)
 output/ logs/      git-ignored run outputs and training logs
 source/spot_vslam/
   ros2/            ORB-SLAM3 RGB-D and stereo wrappers (C++), launch/ for Nav2

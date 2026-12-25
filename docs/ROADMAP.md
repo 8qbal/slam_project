@@ -2,7 +2,7 @@
 
 What is still open, by topic. Finished work is in `HISTORY.md` (same section numbers), results in `EVAL_RESULTS.md`.
 
-## Where we are (2026-12-24)
+## Where we are (2026-12-25)
 
 - **Low level:** done. `walls_soft_mirror_turn` walks without a limp and turns in place. It stays fixed.
 - **High level:** A (trained with the true pose) and B (trained with the cuVSLAM pose) are trained with two seeds each.
@@ -25,7 +25,7 @@ What is still open, by topic. Finished work is in `HISTORY.md` (same section num
 | 2 | Low level: training terrain | reference / rough / obstacles / walls | done | 1 |
 | 3 | Low level: depth and sensor noise | without / with noise | done (small check) | 1 |
 | 4 | ORB-SLAM3 vs. cuVSLAM | SLAM system | closed: one drive per map, the reason for using cuVSLAM | 2 |
-| 5 | High level with different pose sources | GT / cuVSLAM | done for the Oct policies (also ORB-SLAM3), not for the current ones | 4 |
+| 5 | High level with different pose sources | GT / cuVSLAM | done for the Oct policies only (`EVAL_ARCHIVE.md`) | 4 |
 | 6 | High level: pose source in training (A / B) | GT / cuVSLAM | done, two seeds | 5 |
 
 ## 1. Low level
@@ -56,9 +56,9 @@ The project uses cuVSLAM. More ORB-SLAM3 tests were dropped on 2026-12-24; the O
 
 ## 4. High level with different pose sources
 
-Same low level, same high level (A), same maps and start / goal.
+Same low level, same high level (A), same worlds, start and goal (the 20 evaluation worlds; Maps A and B are dropped).
 
-- [ ] Pose source in `Spot-Nav-*-Play`: GT / cuVSLAM / cuVSLAM + IMU (+ Kalman filter if section 3 adds
+- [ ] Pose source in the evaluation: GT / cuVSLAM / cuVSLAM + IMU (+ Kalman filter if section 3 adds
       one). During GT runs keep SLAM running in the background so the compute load matches.
 - [ ] Measure per pose source: success %, collisions, steps, time (Table 9), pose error (evo), tracking failures,
       latency, CPU/GPU/RAM (Tables 7-8).
@@ -67,10 +67,16 @@ Same low level, same high level (A), same maps and start / goal.
 
 - [ ] Optional: a third training seed for A and B (`scripts/tools/train_autoresume.sh`, then
       `scripts/tools/eval_new_worlds.sh` with `RUN_SEED` 42, 2 and 3). Nothing else on the GPU meanwhile.
-- [ ] Optional: the current policies on Maps A and B.
-- [ ] Low value now: A vs B on the 23-run set (`run_eval_set.sh` cannot pass `--cam_noise`). The 20-world test with three
-      starts replaced it.
 - [ ] Optional, not tested: more cuVSLAM trackers (`--num_envs` above 16).
+
+## Dropped
+
+| What | Since | Why |
+| --- | --- | --- |
+| Current policies on Maps A and B | 2026-12-25 | Obsolete: the 20 unseen worlds answer A vs B, and Map B mostly measures the rack (`EVAL_ARCHIVE.md`) |
+| A vs B on the 23-run set | 2026-12-23 | Replaced by the 20-world test with three starts |
+| More ORB-SLAM3 tests | 2026-12-24 | The project uses cuVSLAM; the October results stay |
+| Tracking-quality inputs (condition C) | 2026-11-30 | Not part of the paper; code and task ids stay |
 
 ## Engineering
 

@@ -18,12 +18,12 @@ are in `EVAL_RESULTS.md`.
 
 This is one fixed drive per map (the repeats are almost identical), not a full benchmark.
 
-## Current use (Nov 2026)
+## Current use
 
 - The current high level (`Spot-Nav-WarehouseMaze-cuVSLAM-Depth-v0`, condition B) trains with cuVSLAM stereo in the
   loop: one tracker per env, 16 envs, no added pose noise.
 - B at epoch 7500: median pose error 0.13 m (maze) and 0.23 m (warehouse), with almost no drift
-  (`docs/EVAL_RESULTS.md`).
+  (`docs/EVAL_ARCHIVE.md` section 1).
 - Camera noise: `CuVslamManagerCfg.image_noise_std` adds Gaussian noise (0-255 scale) to the images the trackers get
   (`eval_nav_protocol.py --cam_noise`). Off by default. At level 5 the tracker never lost the pose but drifted (B's
   runs: median error 0.39 m maze, 1.20 m warehouse). At level 15 it still returns poses, but they can be wrong by
@@ -106,18 +106,11 @@ the loop costs about 2x. Full training runs with 16 envs work since
   the bag for IMU work.
 - Replay check: the Map A bag played into `orbslam3_stereo_node` gave 424 poses and 100 % tracking.
 
-## Benchmark plan (paper comparison 4, open)
+## Benchmark
 
-1. **Record** one run with a fixed policy: RGB, depth, GT pose and timestamps (rosbag of the `Ros2Manager` topics +
-   GT, so ORB-SLAM3 can replay it unchanged).
-2. **Offline**: ORB-SLAM3 replays the bag; cuVSLAM reads the same frames. Both write TUM files
-   (`timestamp x y z qx qy qz qw`) next to the GT TUM file. Then
-   `evo_ape tum gt.tum est.tum -a` and `evo_rpe tum gt.tum est.tum -a` (`-a` aligns the start frames).
-   Also count lost frames and time to recover.
-3. **Online**: the same fixed policy with each SLAM in the loop: total delay (image stamp → pose read by the high
-   level), SLAM time per frame, CPU / GPU / RAM, success and collisions.
-
-Watch: cuVSLAM runs on the same GPU as Isaac Lab (8 GB laptop GPU). Measure GPU time and memory, not only CPU.
+The comparison with ORB-SLAM3 is closed: one drive per map (`EVAL_2026-10-26.md` section 6), no more planned. Still open is an online
+benchmark of cuVSLAM alone: total delay, time per frame, CPU / GPU (`ROADMAP.md` section 2). cuVSLAM shares the 8 GB laptop GPU with Isaac
+Lab, so GPU time and memory count, not only CPU.
 
 ## Test log
 

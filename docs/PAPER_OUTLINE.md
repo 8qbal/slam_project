@@ -41,9 +41,9 @@ Details: [`EVAL_RESULTS.md`, section 1](EVAL_RESULTS.md#1-main-result-a-vs-b-two
 | C1 | The Isaac Lab Spot reward functions and PPO settings make the reference's low level walk; its literal Eqs. 2-6 make it trot in place | `low_level_reward.md` (measurements table) | done |
 | C2 | A reward that matches air and contact times only per foot pair can be satisfied by a limp (75 / 25 diagonal duty). A left-right mirror loss removes it (each foot down 49-54 %) without changing the reward | `low_level_reward.md`, "Limp" | done, one seed |
 | C3 | Turning in place is rarely commanded in the standard command ranges; 20 % turn-in-place commands fix it (wz 0.60 / -0.30 at +-0.4 in place) | same, `MirrorTurn` table | done, small turns still weak |
-| C4 | A high level trained on one fixed map memorizes its route (100 % on Map A, 0 % on Map B). Training on random worlds transfers: with racks, 94 % on Map A and 62 % on Map B (random start, GT pose) | `EVAL_RESULTS.md` section 6, E5 | done for the Oct setup; Map B fails from the fixed start (0 of 5). The current high level is not yet run on Maps A / B |
+| C4 | A high level trained on one fixed map memorizes its route (100 % on Map A, 0 % on Map B). Training on random worlds transfers: with racks, 94 % on Map A and 62 % on Map B (random start, GT pose) | `EVAL_ARCHIVE.md` section 2, E5 | done for the Oct setup; Map B fails from the fixed start (0 of 5). The current high level is not tested on Maps A / B (dropped) |
 | C5 | cuVSLAM stereo drifts less than ORB-SLAM3 stereo on the same drive (mean error Map A 0.47 vs 1.6 m, Map B 0.19 vs 2.2-2.6 m) | `EVAL_2026-10-26.md` section 6, `cuvslam.md` | one drive per map |
-| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | `EVAL_RESULTS.md` sections 1-6, `CHECKPOINT_COMPARISON.md` | **not shown as a general claim**: see the main result above. The Oct study (MLP, Map B) pointed the other way: B 16 % (2 seeds), A 79 % (1 seed) |
+| C6 | A high level trained with the SLAM pose (B) navigates better under SLAM than one trained with the true pose (A) | `EVAL_RESULTS.md`, `CHECKPOINT_COMPARISON.md` | **not shown as a general claim**: see the main result above. The Oct study (MLP, Map B) pointed the other way: B 16 % (2 seeds), A 79 % (1 seed) |
 
 C1-C3 are low-level engineering results and can stand as one section or a short paper of their own. C6 is the main
 question. It needs a high level that reaches the goal with the true pose (C4) and one cuVSLAM tracker per training env
@@ -71,7 +71,7 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
    warehouses, why not on the evaluation maps.
 6. **SLAM in the loop.** ORB-SLAM3 RGB-D and stereo (ROS 2), cuVSLAM stereo (in-process), reset between episodes,
    pose-error measurement (evo), camera noise.
-7. **Experiments.** Setup (maps, start / goal, protocol of Table 9, hardware), E1-E6 below.
+7. **Experiments.** Setup (worlds, start / goal, protocol, hardware), E1-E6 below.
 8. **Results.** One subsection per experiment, tables and figures below.
 9. **Discussion and limitations.** Simulation only, few training seeds (one per low level, two for A and B), the reference's Map C
    and training maze are lost, small number of trials, GT pose in training for condition A, base velocity
@@ -88,7 +88,7 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 | E3 | Low level: symmetry and turning | walls terrain | plain / diagonal penalty / foot-duty penalty / mirror loss / + turn commands | foot duty, swing time, wz at vx 0 and 0.5 | done, one seed each |
 | E4 | cuVSLAM vs ORB-SLAM3 | drive, cameras | SLAM system | APE (evo), tracking loss, delay, CPU / GPU | done: one drive per map, no more planned |
 | E5 | High level: training worlds | low level, PPO, reward | fixed Map A / random mazes / + halls / + racks | success, collisions, steps on Maps A and B | done (Oct setup) |
-| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success, SLAM pose error | done: two training seeds, 20 worlds, three starts, camera noise 0 and 5 |
+| E6 | High level: pose source in training (A / B) | low level, task, reward, budget | GT / cuVSLAM | success, SLAM pose error | done: two training seeds, 20 worlds, three starts, camera noise 0 and 5; six checkpoints per policy |
 | E7 | System load (reference Tables 7-8) | | RL / + VSLAM / + TSDF | FPS, CPU, RAM, disk | script exists, **rerun with new policies TBD** |
 
 ## Configuration summary
@@ -157,11 +157,11 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 | Fig. 2 | Foot contact timelines: limp vs mirror-loss gait | `scripts/tools/gait_check.py`, `jitter2.py` style plot |
 | Fig. 3 | Training mazes (6 of 64) with start / goal; Map A and B top views | `output/maze_examples.png` |
 | Fig. 4 | Training curves: success rate vs epoch, maze vs fixed map | rl_games summaries |
-| Fig. 5 | Trajectories on Map A and B per policy, GT vs SLAM | run logs |
+| Fig. 5 | Robot tracks per policy and checkpoint in the evaluation worlds | `docs/img/checkpoints/` |
 | Fig. 6 | Pose error over time, ORB-SLAM3 vs cuVSLAM | evo |
 | Tab. 1 | Low-level reward: literal vs Isaac Lab | `docs/low_level_reward.md` |
 | Tab. 2 | Gait symmetry: duty per foot and turn rates for each policy | same |
-| Tab. 3 | High-level training worlds (E5): success, collisions, steps | `EVAL_RESULTS.md` section 6 |
+| Tab. 3 | High-level training worlds (E5): success, collisions, steps | `EVAL_ARCHIVE.md` section 2 |
 | Tab. 4 | A / B comparison (E6) | `EVAL_RESULTS.md` section 1, `CHECKPOINT_COMPARISON.md` |
 | Tab. 5 | System load (E7) | script exists |
 
@@ -185,6 +185,5 @@ question. It needs a high level that reaches the goal with the true pose (C4) an
 ## Still open
 
 - E7: rerun with the current policies.
-- The current high level (LSTM) on Maps A and B.
 - A third training seed for A and B, only if the paper needs more than an observation.
 - Write up; fill the TBD cells.

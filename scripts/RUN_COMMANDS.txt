@@ -31,6 +31,7 @@ SPOT_VSLAM_HL_LSTM=1 CKPT=policies/nav_lstm_ep7400/model.pth POSE=GT bash script
 
 
 OLDER HIGH-LEVEL MODELS (Oct 2026, MLP; everything from here to "RECORD A VIDEO"; do NOT set SPOT_VSLAM_HL_LSTM)
+(Obsolete: the older 9-input models on Maps A / B and the small maze, kept so the old results can be repeated.)
 ------------------------------------------------------------------------------
   A  policies/nav_hall_racks/model.pth                                                                   trained with GT pose, 9 inputs
   B  logs/rl_games/spot_navigation_ppo/2026-10-21_02-48-36/nn/last_spot_navigation_ppo_ep_8800_rew_31.86478.pth   trained with cuVSLAM pose, seed 1, 9 inputs
