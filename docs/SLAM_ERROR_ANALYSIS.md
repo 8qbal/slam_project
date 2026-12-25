@@ -35,7 +35,7 @@ Median of the mean position error per run (m), seeds 42 and 43 together:
 | A, noise 0 (57 / 63 runs) | entire episode | 0.13 | 0.35 | 0.87 (0.72-0.97) |
 | | first 100 steps | 0.060 | 0.061 | 0.46 (0.33-0.59) |
 | A, noise 5 (46 / 74) | entire episode | 0.60 | 1.15 | 0.80 (0.69-0.88) |
-| | first 100 steps | 0.19 | 0.16 | 0.42 (0.29-0.55) |
+| | first 100 steps | 0.18 | 0.16 | 0.42 (0.29-0.55) |
 | B, noise 0 (89 / 31) | entire episode | 0.16 | 0.32 | 0.69 (0.44-1.00) |
 | | first 100 steps | 0.058 | 0.072 | 0.59 (0.41-0.77) |
 | B, noise 5 (55 / 65) | entire episode | 0.67 | 2.17 | 0.86 (0.72-0.96) |
