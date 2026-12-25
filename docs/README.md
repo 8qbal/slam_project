@@ -24,7 +24,7 @@ Start with `EVAL_RESULTS.md` for the results and `SYSTEM.md` for how it works.
 
 | File | What it answers |
 | --- | --- |
-| [`PAPER_OUTLINE.md`](PAPER_OUTLINE.md) | What will the paper say? Claims, sections, configuration, limits. The LaTeX is in [`../paper/`](../paper/README.md) |
+| [`PAPER_OUTLINE.md`](PAPER_OUTLINE.md) | What will the paper say? Question, answer, sections, figures, limits. The LaTeX is in [`../paper/`](../paper/README.md) |
 | [`ROADMAP.md`](ROADMAP.md) | What is still open, and what was dropped? |
 | [`HISTORY.md`](HISTORY.md) | What was done, and when? |
 

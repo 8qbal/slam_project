@@ -19,7 +19,7 @@
 | Maps A / B (start, goal) | | `assets/maps.py` (`PAPER_MAPS`) |
 
 The high level we work on now (`Spot-Nav-WarehouseMaze-*`) departs from Tables 5-6: more inputs (depth sectors),
-an LSTM, its own reward and 800-step episodes (`docs/PAPER_OUTLINE.md`, "High level, current").
+an LSTM, its own reward and 800-step episodes (`docs/PAPER_OUTLINE.md`, "Settings").
 
 Paths are under `source/spot_vslam/spot_vslam/`. The notes below describe the original author's code (the `rl_vslam_v0` baseline, removed on 2026-10-26; commit `ea31fd0`).
 

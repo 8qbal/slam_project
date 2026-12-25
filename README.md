@@ -76,7 +76,7 @@ Sim fits on a 15 GB machine at a time. Commands for play, evaluation and SLAM te
 | [`docs/CHECKPOINT_COMPARISON.md`](docs/CHECKPOINT_COMPARISON.md) | A vs B at six checkpoints per policy |
 | [`docs/SLAM_ERROR_ANALYSIS.md`](docs/SLAM_ERROR_ANALYSIS.md) | SLAM error vs success, why one policy fails in the warehouse |
 | [`docs/EVAL_ARCHIVE.md`](docs/EVAL_ARCHIVE.md) | Older results, obsolete |
-| [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) | Paper outline: claims, experiments, configuration, limits |
+| [`docs/PAPER_OUTLINE.md`](docs/PAPER_OUTLINE.md) | Paper plan: question, answer, sections, figures, limits |
 | [`docs/low_level_reward.md`](docs/low_level_reward.md) | Low-level reward, PPO settings, gait fixes (mirror loss) |
 | [`docs/cuvslam.md`](docs/cuvslam.md) | cuVSLAM setup, frames, accuracy against ground truth |
 | [`references/README.md`](references/README.md) | Paper settings and where they live in the code |
