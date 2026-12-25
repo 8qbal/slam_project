@@ -7,6 +7,7 @@ Every number comes from a run in this repo; raw logs are in `output/` (git-ignor
 | Section | What | Date |
 | --- | --- | --- |
 | [1. Main result](#1-main-result-a-vs-b-two-training-seeds-three-starts-2026-12-23) | A vs B, two training seeds, 20 worlds, three starts | 2026-12-23 |
+| [Additional questions](#additional-questions-2026-12-24) | SLAM error vs success, why A43 fails in the warehouse | 2026-12-24 |
 | [2. How it was tested](#2-how-it-was-tested) | Policies, protocol, rules set before the runs, seeding bug | Dec 2026 |
 | [3. Steps that led to it](#3-steps-that-led-to-the-main-result) | Second training seed, 20 new worlds with one start | Dec 2026 |
 | [4. B trained with camera noise](#4-b-trained-with-camera-noise-5) | Did not help | 2026-12-08 |
@@ -55,7 +56,52 @@ Observations (two training runs per condition, p values not corrected for the fo
 - Without noise the scores hardly depend on the start (at most 1 of 20 between starts), so the large gap between A42
   and A43 comes from training, not from the start. At noise 5 they vary more (A42: 8, 8, 14).
 
-SLAM error of these 480 runs and why A43 fails in the warehouse: [`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md).
+### Additional questions (2026-12-24)
+
+Answered with the same 480 runs; question 3 also uses extra simulation tests, no new training. The position error is taken over the entire
+episode and over the first 100 steps, because failed runs last longer. Full analysis, scripts and CSV files:
+[`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md).
+
+**1. Do failed runs have a larger SLAM position error?** Over the entire episode yes, over the first 100 steps there is no clear
+difference. Median over runs of the mean position error (m), both seeds together:
+
+| Policy, camera noise | Entire episode: success / failed | First 100 steps: success / failed |
+| --- | --- | --- |
+| A, noise 0 | 0.13 / 0.35 | 0.060 / 0.061 |
+| A, noise 5 | 0.60 / 1.15 | 0.18 / 0.16 |
+| B, noise 0 | 0.16 / 0.32 | 0.058 / 0.072 |
+| B, noise 5 | 0.67 / 2.17 | 0.19 / 0.20 |
+
+This does not prove that SLAM error causes the failures: a failed run lasts the full 900 steps, so it also has more time to collect error.
+
+**2. How does the success rate change with the SLAM error?** It falls as the entire-episode error grows, for both policies. In the first
+100 steps there is no clear trend at the same camera noise. Successful runs / runs, both seeds and noise levels:
+
+| Mean error, entire episode (m) | A | B |
+| --- | --- | --- |
+| 0-0.25 | 53 / 68 (78 %) | 83 / 97 (86 %) |
+| 0.25-0.5 | 23 / 57 (40 %) | 18 / 24 (75 %) |
+| 0.5-1 | 15 / 53 (28 %) | 30 / 45 (67 %) |
+| 1-2 | 10 / 44 (23 %) | 7 / 33 (21 %) |
+| 2-3 | 1 / 9 (11 %) | 6 / 21 (29 %) |
+| > 3 | 1 / 9 (11 %) | 0 / 20 (0 %) |
+
+![Success rate per error range](img/slam_error/success_by_error_range.png)
+
+B is ahead below 1 m but not at 1-2 m, so this does not show that B tolerates a large error better. Part of the gap between 0.25 and 1 m is
+A43 in the warehouse, which fails for another reason (question 3).
+
+**3. Why does A43 perform so poorly in the warehouse?** SLAM error does not explain it: A43 lost the last left turn into the goal aisle late
+in training.
+
+- **Not SLAM:** without noise, failed A43 runs have an error of 0.27 m when they first come within 4 m of the goal, successful B43 runs
+  0.24 m. A43 also fails with the GT pose.
+- **What happens:** it passes the entrance of the goal aisle about 3 m from the goal and goes back through another aisle.
+- **The last turn is what fails** (GT pose, goal on the left): A43 alone reaches 0 of 32; if B43 takes over at the back cross aisle, 30 of 32.
+- **It could do it before:** in the same test A43 reaches 31 of 32 at epoch 6900 and 0 of 32 at the reported epoch 7500.
+- **Why training lost it is not proven.** Likely the reward hardly drops when the last turn is missed.
+
+### Limit: the result depends on the checkpoint
 
 **Limit found on 2026-12-24:** warehouse success changes a lot between checkpoints of the same training run (A43: 35 of 64 at
 epoch 6900, 6 of 64 at epoch 7500; B43: 5 of 64 at epoch 6500, 41 of 64 at epoch 7500). The seed-43 warehouse gap depends on the
@@ -101,7 +147,7 @@ distance to the goal at the first step is equal (to 1 mm) for run seeds 1, 2 and
 
 ### Second training seed (planned 2026-12-10, set before training)
 
-Asked by Jaesik: retrain A and B with a new training seed, choose the checkpoint in advance, and test both on the same
+Retrain A and B with a new training seed, choose the checkpoint in advance, and test both on the same
 20 layouts with the same starts and goals, to see whether the pattern of "A / B on 20 new worlds" repeats.
 
 - Training seed 43 for both (the first runs used 42). Same tasks, reward, 16 envs and budget as before:

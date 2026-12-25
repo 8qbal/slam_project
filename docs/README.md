@@ -5,7 +5,6 @@ Start with `EVAL_RESULTS.md` for the results and `SYSTEM.md` for how it works.
 | File | What it answers |
 | --- | --- |
 | [`EVAL_RESULTS.md`](EVAL_RESULTS.md) | What did we measure? A vs B first, older tests below |
-| [`JAESIK_ANSWERS.md`](JAESIK_ANSWERS.md) | Short answers to Jaesik's three questions about the 480 runs |
 | [`SLAM_ERROR_ANALYSIS.md`](SLAM_ERROR_ANALYSIS.md) | Does SLAM error explain the failures? And why A43 fails in the warehouse |
 | [`CHECKPOINT_COMPARISON.md`](CHECKPOINT_COMPARISON.md) | Does A vs B depend on the checkpoint? Six checkpoints per policy, 1920 runs |
 | [`GALLERY.md`](GALLERY.md) | What does it look like? Pictures of the worlds, robot tracks and runs |
