@@ -3,7 +3,8 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-exclude: ^scripts/legacy/  # old scripts nothing calls, kept unchanged
+# Kept unchanged: old scripts nothing calls, and the SAGE LaTeX files (their license forbids changes)
+exclude: ^(scripts/legacy/|paper/(sagej\.cls|Sage[HV]\.bst|sage-template/))
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.10
