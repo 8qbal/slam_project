@@ -1,6 +1,15 @@
 # Evaluation results
 
-All high-level results, newest first. **A** = trained with the ground-truth (GT) pose, **B** = trained with the cuVSLAM pose.
+All high-level results, newest first.
+
+| Name | Meaning |
+| --- | --- |
+| **A** | High-level policy trained with the ground-truth (GT) pose: the robot's true position from the simulator |
+| **B** | High-level policy trained with the cuVSLAM pose: the position estimated from the cameras |
+| **42, 43** | Training seed: the random number a training run starts from. Same setup, separate training run |
+| **A42, A43, B42, B43** | Policy + training seed. A43 = trained with the GT pose, seed 43 |
+| **Noise 0 / 5** | Without / with Gaussian noise (0-255 scale) on the camera images cuVSLAM gets, to make it drift |
+
 Every number comes from a run in this repo; raw logs are in `output/` (git-ignored). Low-level results are in
 `docs/low_level_reward.md`, SLAM-only results in `docs/cuvslam.md`, ORB-SLAM3 results for A / B in `docs/EVAL_2026-10-26.md`.
 
@@ -91,7 +100,7 @@ This does not prove that SLAM error causes the failures: a failed run lasts the 
 B is ahead below 1 m but not at 1-2 m, so this does not show that B tolerates a large error better. Part of the gap between 0.25 and 1 m is
 A43 in the warehouse, which fails for another reason (question 3).
 
-**3. Why does A43 perform so poorly in the warehouse?** SLAM error does not explain it: A43 lost the last left turn into the goal aisle late
+**3. Why does A43 (trained with the GT pose, seed 43) perform so poorly in the warehouse?** SLAM error does not explain it: A43 lost the last left turn into the goal aisle late
 in training.
 
 - **Not SLAM:** without noise, failed A43 runs have an error of 0.27 m when they first come within 4 m of the goal, successful B43 runs
