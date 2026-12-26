@@ -21,6 +21,7 @@ parser.add_argument("--no_maze", action="store_true", help="map tasks: drop the 
 parser.add_argument("--hide_maze", action="store_true", help="map tasks: keep the map colliders, hide it")
 parser.add_argument("--turns", action="store_true", help="left / right turn sweep, 3 envs each")
 parser.add_argument("--noise", action="store_true", help="keep the task's observation noise on (default: off)")
+parser.add_argument("--save", help="also write contacts, speeds and commands per step to this .npz")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 args.enable_cameras = True
@@ -112,6 +113,12 @@ swing_h = []
 for e in range(N):
     fz = L["foot_z"][:, e]
     swing_h.append((fz.max(0).values - fz.min(0).values).mean().item())
+
+if args.save:
+    import numpy as np
+
+    np.savez(args.save, dt=dt, vx_cmd=CMDS, wz_cmd=WZ, feet=feet, resets=resets.cpu(),
+             contact=c.cpu(), vx=L["vx"].cpu(), wz=L["wz"].cpu())  # fmt: skip
 
 print(f"\n== {args.checkpoint}\n   dt={dt:.3f}s, {T} steps measured, mean |mu|>1 fraction = {L['sat'].mean():.2f}")
 print(" cmd vx  wz |   vx    wz | trot  4-down 0-down | step Hz | swing dz | base z std | vz | pitch rate | resets")

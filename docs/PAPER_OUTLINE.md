@@ -7,7 +7,9 @@ Li & Jeong (`references/main.pdf`, not yet published).
 
 ## The paper in short
 
-**Working title:** *Hierarchical reinforcement learning for quadruped navigation with visual SLAM*
+**Working title:** *Does training with visual SLAM in the loop help quadruped navigation?*
+
+**Type of paper:** a comparison study, not a new system. Two training seeds per condition, so the result is reported as an observation.
 
 **Question:** should a navigation policy be trained with the pose of the SLAM system it will use later, or is the true pose from the
 simulator good enough?
@@ -17,13 +19,14 @@ with one checkpoint per policy can mislead.
 
 **Contributions**
 
-1. A two-level navigation system for Spot in Isaac Lab that trains with visual SLAM in the loop: one cuVSLAM stereo tracker per environment.
-2. A controlled comparison of A and B: same low level, task, reward and training budget, two training seeds, 20 unseen worlds, with and without
-   camera noise.
-3. Evidence that the checkpoint matters as much as the training pose, with one failure traced to its cause.
-4. A low level that walks without a limp and turns in place (mirror loss, turn-in-place commands).
+1. A controlled comparison of A and B on a legged robot: both trained from scratch with the same low level, task, reward and training budget, and
+   both tested with the cuVSLAM pose on 20 unseen worlds, with and without camera noise, two training seeds.
+2. Evidence that the checkpoint matters as much as the training pose, with one failure traced to its cause.
+3. Supporting: a two-level system for Spot in Isaac Lab with one cuVSLAM stereo tracker per training environment.
 
-**What we do not claim:** that B is better than A, that B copes better with SLAM drift, or anything about a real robot.
+The low level (no limp, turns in place) is part of the method, not a contribution.
+
+**What we do not claim:** that we are the first to train with SLAM in the loop or to compare the true pose with a SLAM pose (section 2), that B is better than A, that B copes better with SLAM drift, or anything about a real robot.
 
 ## Sections
 
@@ -32,7 +35,8 @@ with one checkpoint per policy can mislead.
 - Navigation policies are often trained with a perfect position. On a robot the position comes from visual SLAM, which drifts.
 - Training with SLAM in the loop looks like the natural fix, but it is slower and it was not clear to us that it helps.
 - Question, answer and contributions as above.
-- **Still to do:** find earlier work that trains with SLAM in the loop, before writing that something is new.
+- Earlier work did this on wheeled or virtual agents, and some of it reports a benefit (section 2). We did not find it for a legged robot, nor with cuVSLAM
+  inside RL training. Write "to our knowledge": the search was limited.
 
 ### 2. Related work
 
@@ -40,8 +44,21 @@ with one checkpoint per policy can mislead.
 - Navigation on top of a frozen low level; recurrent navigation policies.
 - Visual SLAM, and navigation that uses SLAM.
 - Variance between seeds and checkpoints in deep RL.
-- **Still to do:** add to `paper/references.bib`: cuVSLAM, the mirror loss (Mittal et al., ICRA 2024), DD-PPO, GUIDE (path reward), and papers on
-  RL variance.
+
+Closest earlier work (searched 2026-12-25):
+
+| Paper | Pose during training | Reported result | Read |
+| --- | --- | --- | --- |
+| McGhan et al. 2024 (TAROS), Habitat | trained policy fine-tuned on ORB-SLAM2 | success 0.71 to 0.85 | search excerpts |
+| Gao et al. 2025, wheeled robot, iGibson | true pose vs ORB-SLAM2 RGB-D, plus a reward for good localisation | 61 % vs 33 %; their method 49 % | abstract, search excerpts |
+| Lin et al. 2021 (TAROS), 2D simulation | particle filter, penalty when localisation fails | about 0.8 | full text |
+| Arce Llobera et al. 2026, wheeled robots, Isaac Lab | LiDAR SLAM on the GPU, 750 robots in parallel, for exploration | shorter training | parts |
+| Zhao et al. 2021, Habitat | true-pose policy fine-tuned with visual odometry | 69.8 to 71.7 % | parts |
+| Datta et al. 2020, Habitat | policy re-trained with learned odometry, noisy motion | success 5.8 to 6.0 % | parts |
+
+- McGhan et al. is closest to our question and reports a clear benefit; discuss why we see no consistent one (section 9).
+- **Still to do:** read McGhan et al. (doi 10.1007/978-3-031-72059-8_8) and Gao et al. (doi 10.1049/csy2.70018) in full before quoting numbers: how many seeds
+  and checkpoints, and was Gao's true-pose policy also tested with the SLAM pose?
 
 ### 3. System
 
@@ -126,6 +143,8 @@ Source: `EVAL_RESULTS.md`, `CHECKPOINT_COMPARISON.md`, `SLAM_ERROR_ANALYSIS.md`.
 ### 9. Discussion and limitations
 
 - Why B is not clearly better: cuVSLAM hardly drifts in the training worlds, so B sees almost the true pose. Likely, not tested.
+- McGhan et al. report a benefit from fine-tuning with the SLAM pose. Differences to discuss: robot, SLAM system, fine-tuning instead of training from
+  scratch, and how much the SLAM drifts in training.
 - Advice: report several checkpoints and seeds; the training reward does not show that a skill is lost.
 - Limits: see the list below.
 
@@ -137,18 +156,18 @@ Source: `EVAL_RESULTS.md`, `CHECKPOINT_COMPARISON.md`, `SLAM_ERROR_ANALYSIS.md`.
 
 | Item | Content | Status |
 | --- | --- | --- |
-| Fig. 1 | System: two policies, pose source, cuVSLAM in training | to draw, from the diagram in `SYSTEM.md` |
-| Fig. 2 | Example maze and warehouse from above | have pictures: `img/gallery/worlds/` |
-| Fig. 3 | Foot contacts before and after the mirror loss | to make |
-| Fig. 4 | Success by checkpoint, A vs B | ready: `img/checkpoints/success_by_checkpoint.png` |
-| Fig. 5 | SLAM error of successful and failed runs | ready: `img/slam_error/error_success_vs_failed.png` |
-| Fig. 6 | Tracks of A43 over the checkpoints: the lost turn | ready: `img/checkpoints/tracks_warehouse_A43.png` |
+| Fig. 1 | System: two policies, pose source, cuVSLAM in training | ready: `paper/figures/system.pdf` |
+| Fig. 2 | Example maze and warehouse from above | ready: `paper/figures/worlds.pdf` |
+| Fig. 3 | Foot contacts before and after the mirror loss | ready: `paper/figures/foot_contacts.pdf` |
+| Fig. 4 | Success by checkpoint, A vs B | ready: `paper/figures/success_by_checkpoint.pdf` |
+| Fig. 5 | SLAM error of successful and failed runs | ready: `paper/figures/error_success_vs_failed.pdf` |
+| Fig. 6 | Tracks of A43 over the checkpoints: the lost turn | ready: `paper/figures/tracks_warehouse_A43.pdf` |
 | Tab. 1 | Training settings, A and B | numbers below |
 | Tab. 2 | Low level: duty per foot, turn rate, before / after | numbers in `low_level_reward.md` |
 | Tab. 3 | Main test (8.1) | ready |
 | Tab. 4 | Checkpoint test (8.2) | ready |
 
-"Ready" figures are PNG for the docs; for the paper they still need a vector version and larger text.
+Every figure is there as PDF (for LaTeX) and EPS (for submission); captions and scripts: `paper/figures/README.md`.
 
 ## Limits to state in the paper
 
@@ -207,9 +226,8 @@ Source: `EVAL_RESULTS.md`, `CHECKPOINT_COMPARISON.md`, `SLAM_ERROR_ANALYSIS.md`.
 
 ## What is left to do
 
-1. Related work: search and read (sections 1 and 2).
-2. Make Fig. 1 and Fig. 3, and paper versions of the ready figures.
-3. Write, easiest first: 7 and 8, then 3-6, then 9, 1, 2, 10 and the abstract.
-4. Fill in authors, affiliation and keywords in `paper/main.tex`.
+1. Related work: read McGhan et al. and Gao et al. in full (section 2).
+2. Write, easiest first: 7 and 8, then 3-6, then 9, 1, 2, 10 and the abstract.
+3. Fill in authors, affiliation and keywords in `paper/main.tex`.
 
-No new training or simulation runs are needed for this plan. A third training seed is only needed for a stronger claim.
+No new training or simulation runs are needed for this plan. The paper stays with two training seeds (decided 2026-12-25).

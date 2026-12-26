@@ -90,6 +90,14 @@ uv run --no-sync python scripts/analysis/checkpoint_summary.py --from_csv   # wi
 uv run --no-sync --with imageio-ffmpeg python scripts/analysis/checkpoint_videos.py   # collects recordings in videos/checkpoints/
 ```
 
+Figures of the paper (PDF and EPS in `paper/figures/`, captions in its README), no simulation:
+
+```bash
+uv run --no-sync python scripts/analysis/paper_figures.py                     # 1-3
+uv run --no-sync python scripts/analysis/checkpoint_summary.py                # 4, 6 (6 needs the raw output/ files)
+uv run --no-sync python scripts/analysis/slam_error_analysis.py --from_csv    # 5
+```
+
 ## Folders
 
 | Folder | What |

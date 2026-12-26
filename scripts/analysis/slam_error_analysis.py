@@ -32,6 +32,9 @@ PAPER_STYLE = {  # figures of the paper: sans serif 8 pt at the printed size, fo
     "font.family": "sans-serif",
     "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
     "font.size": 8,
+    "mathtext.fontset": "custom",
+    "mathtext.it": "sans:italic",
+    "mathtext.cal": "sans",
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "axes.linewidth": 0.6,
@@ -283,10 +286,10 @@ def plot_success_failed(runs):
     fig.savefig(IMG / "error_success_vs_failed.png", dpi=130)
 
 
-def save_paper(fig, name):
+def save_paper(fig, name, **kwargs):
     PAPER.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "eps"):
-        fig.savefig(PAPER / f"{name}.{ext}")
+        fig.savefig(PAPER / f"{name}.{ext}", **kwargs)
     plt.close(fig)
 
 
