@@ -28,6 +28,14 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs/data/slam_error"
 IMG = ROOT / "docs/img/slam_error"
 PAPER = ROOT / "paper/figures"
+PAPER_STYLE = {  # figures of the paper: sans serif 8 pt at the printed size, fonts embedded; no transparency (EPS)
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+    "font.size": 8,
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+    "axes.linewidth": 0.6,
+}
 POLICIES = ("A42", "B42", "A43", "B43")
 GROUPS = {"A": ("A42", "A43"), "B": ("B42", "B43")}
 COLORS = {"A": "#c44e52", "B": "#4c72b0"}
@@ -275,15 +283,16 @@ def plot_success_failed(runs):
     fig.savefig(IMG / "error_success_vs_failed.png", dpi=130)
 
 
+def save_paper(fig, name):
+    PAPER.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "eps"):
+        fig.savefig(PAPER / f"{name}.{ext}")
+    plt.close(fig)
+
+
 def plot_paper(runs):
     """The same data for the paper: full text width, vector files, readable in black and white."""
-    style = {
-        "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
-        "font.size": 8,
-    }
-    style |= {"pdf.fonttype": 42, "ps.fonttype": 42, "axes.linewidth": 0.6}
-    with plt.rc_context(style):
+    with plt.rc_context(PAPER_STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(7.0, 5.2), sharey=True)
         rng = np.random.default_rng(0)
         ticks = (0.01, 0.03, 0.1, 0.3, 1, 3, 10)
@@ -316,9 +325,7 @@ def plot_paper(runs):
         for ax in axes[:, 0]:
             ax.set_ylabel("Mean position error (m)")
         fig.tight_layout()
-        PAPER.mkdir(parents=True, exist_ok=True)
-        for ext in ("pdf", "eps"):
-            fig.savefig(PAPER / f"error_success_vs_failed.{ext}")
+        save_paper(fig, "error_success_vs_failed")
 
 
 if __name__ == "__main__":

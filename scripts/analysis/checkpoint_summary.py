@@ -4,6 +4,7 @@
     uv run --no-sync python scripts/analysis/checkpoint_summary.py --from_csv   # from the CSV, without the track figure
 
 Writes docs/data/checkpoints/per_run.csv, by_checkpoint.csv and docs/img/checkpoints/*.png, prints the tables.
+The paper versions (PDF, EPS) of two figures go to paper/figures/.
 """
 
 import argparse
@@ -13,7 +14,7 @@ from collections import Counter
 
 import matplotlib.pyplot as plt
 import numpy as np
-from slam_error_analysis import COLORS, POLICIES, ROOT
+from slam_error_analysis import COLORS, PAPER_STYLE, POLICIES, ROOT, save_paper
 
 RUNS = ROOT / "output/checkpoints_ab"
 DATA = ROOT / "docs/data/checkpoints"
@@ -148,6 +149,57 @@ def tracks(kind):
         plt.close(fig)
 
 
+def paper_figure(table):
+    """``figure`` for the paper: full text width, readable in black and white."""
+    with plt.rc_context(PAPER_STYLE):
+        fig, axes = plt.subplots(2, 4, figsize=(7.0, 3.7), sharex=True, sharey=True)
+        for col, (noise, seed) in enumerate([(0, 42), (0, 43), (5, 42), (5, 43)]):
+            for row, k in enumerate(KINDS):
+                ax = axes[row, col]
+                for g, style, c in (("A", "o-", "black"), ("B", "s--", "#009e73")):
+                    t = [x for x in table if x["policy"] == f"{g}{seed}" and x["cam_noise"] == noise]
+                    y = [x[f"{k}_successes"] for x in t]
+                    fill = c if g == "A" else "white"
+                    ax.plot(EPOCHS, y, style, color=c, mfc=fill, ms=4, lw=1.1, label=g, clip_on=False, zorder=3)
+                ax.set(ylim=(0, 20), yticks=range(0, 21, 5))
+                ax.set_xticks(EPOCHS, [f"{e / 1000:.1f}" for e in EPOCHS])
+                name = f"({'abcdefgh'[4 * row + col]}) {k.capitalize()}"
+                ax.set_title(f"{name}, noise {noise},\nseed {seed}", fontsize=8, loc="left")
+                ax.spines[["top", "right"]].set_visible(False)
+        for ax in axes[1]:
+            ax.set_xlabel("Training epoch (x1000)")
+        for ax in axes[:, 0]:
+            ax.set_ylabel("Successes (of 20)")
+        names = ["A (true pose)", "B (SLAM pose)"]
+        fig.legend(axes[0, 0].get_lines(), names, loc="upper center", ncol=2, frameon=False)
+        fig.tight_layout(rect=(0, 0, 1, 0.94))
+        save_paper(fig, "success_by_checkpoint")
+
+
+def paper_tracks(p="A43"):
+    """Warehouse part of ``tracks`` for one policy, for the paper: solid = goal reached, dashed = failed."""
+    with plt.rc_context(PAPER_STYLE):
+        fig, axes = plt.subplots(len(EPOCHS), 10, figsize=(7.0, 5.4))
+        for r, e in enumerate(EPOCHS):
+            z = np.load(RUNS / f"{p}e{e}_s0_start1.npz")
+            for c in range(10):
+                i = c + 10
+                ax, k = axes[r, c], z["live"][:, i].sum()
+                for x0, y0, x1, y1 in walls("warehouse", int(z["seed"][i])):
+                    ax.add_patch(plt.Rectangle((x0, y0), x1 - x0, y1 - y0, color="0.75", lw=0))
+                ax.add_patch(plt.Circle(z["goal"][i], 1.0, fc="#f0e442", ec="k", lw=0.4))
+                style, color = ("-", "#0072b2") if z["success"][i] else ((0, (3, 1)), "#d55e00")
+                ax.plot(*z["xyyaw"][:k, i, :2].T, ls=style, color=color, lw=0.9)
+                ax.plot(*z["xyyaw"][0, i, :2], "k.", ms=3)
+                ax.set(xlim=(0, 20), ylim=(0, 24), aspect="equal", xticks=[], yticks=[])
+                if r == 0:
+                    ax.set_title(f"World {z['seed'][i]}", fontsize=7, pad=3)
+                if c == 0:
+                    ax.set_ylabel(f"Epoch {e}", fontsize=7)
+        fig.subplots_adjust(left=0.03, right=0.995, bottom=0.01, top=0.965, wspace=0.08, hspace=0.06)
+        save_paper(fig, f"tracks_warehouse_{p}")
+
+
 def walls(kind, seed):
     """Obstacle rectangles in the tile corner frame. The maze and warehouse modules need Isaac Lab to import, so their
     plain numpy functions are taken from the source."""
@@ -193,6 +245,8 @@ if __name__ == "__main__":
     write("by_checkpoint.csv", table)
     tables(rows, table)
     figure(table)
+    paper_figure(table)
     if not a.from_csv:
         for kind in KINDS:
             tracks(kind)
+        paper_tracks()
