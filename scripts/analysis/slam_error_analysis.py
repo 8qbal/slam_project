@@ -10,7 +10,7 @@ cuVSLAM and the ground-truth position in the start frame (m), ``dist`` = ground-
 ``live`` = 0 on the step the run ended.
 
 Writes docs/data/slam_error/: per_run.csv, success_vs_failed.csv, success_by_error_range.csv, and the figures to
-docs/img/slam_error/.
+docs/img/slam_error/; the paper version (PDF, EPS) of one figure goes to paper/figures/.
 """
 
 import argparse
@@ -27,6 +27,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs/data/slam_error"
 IMG = ROOT / "docs/img/slam_error"
+PAPER = ROOT / "paper/figures"
 POLICIES = ("A42", "B42", "A43", "B43")
 GROUPS = {"A": ("A42", "A43"), "B": ("B42", "B43")}
 COLORS = {"A": "#c44e52", "B": "#4c72b0"}
@@ -233,28 +234,91 @@ def plot_ranges(table):
 
 
 def plot_success_failed(runs):
-    fig, axes = plt.subplots(2, 3, figsize=(16, 7), sharey="col")
+    """Both training seeds together, one y axis for all panels, the median written above each group."""
+    fig, axes = plt.subplots(2, 2, figsize=(11, 9), sharey=True)
     rng = np.random.default_rng(0)
+    ticks = (0.01, 0.03, 0.1, 0.3, 1, 3, 10)
     for i, noise in enumerate((0, 5)):
-        for j, key in enumerate(BINS):
+        for j, key in enumerate(("err_mean", "err_mean_first100")):
             ax = axes[i, j]
-            for x, p in enumerate(POLICIES):
-                for side, s, c in ((-0.2, 1, "#55a868"), (0.2, 0, "#c44e52")):
-                    v = [r[key] for r in runs if (r["policy"], r["cam_noise"], r["success"]) == (p, noise, s)]
-                    ax.scatter(x + side + rng.uniform(-0.08, 0.08, len(v)), v, s=9, color=c, alpha=0.6, lw=0)
-                    ax.plot([x + side - 0.14, x + side + 0.14], [np.median(v)] * 2, color="k", lw=2)
+            names = []
+            for x, (group, side, s, c) in enumerate(
+                (g, side, s, c) for g in GROUPS for side, s, c in (("success", 1, "#55a868"), ("failed", 0, "#c44e52"))
+            ):
+                v = [
+                    r[key]
+                    for r in runs
+                    if r["policy"] in GROUPS[group] and (r["cam_noise"], r["success"]) == (noise, s)
+                ]
+                x += 0.4 * (group == "B")
+                ax.scatter(x + rng.uniform(-0.17, 0.17, len(v)), v, s=14, color=c, alpha=0.45, lw=0)
+                m = np.median(v)
+                ax.plot([x - 0.27, x + 0.27], [m, m], color="k", lw=2.5)
+                ax.text(x, 38, f"{m:.2f} m", ha="center", va="center", fontsize=12, fontweight="bold")
+                names.append((x, f"{group}\n{side}\n({len(v)} runs)"))
             ax.set_yscale("log")
-            ax.set_xticks(range(4), POLICIES)
-            ax.set_title(f"camera noise {noise}, {NAMES[key]}", fontsize=10)
-            ax.set_ylabel("mean SLAM position error (m)")
+            ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+            ax.minorticks_off()
+            ax.grid(axis="y", color="0.9")
+            ax.set_axisbelow(True)
+            ax.set_xticks(*zip(*names))
+            ax.set_xlim(-0.5, 3.9)
+            ax.set_ylim(0.007, 60)
+            ax.set_title(f"camera noise {noise}, {NAMES[key]}", fontsize=12)
             ax.spines[["top", "right"]].set_visible(False)
-    fig.legend(
-        [plt.Line2D([], [], marker="o", ls="", color=c) for c in ("#55a868", "#c44e52")]
-        + [plt.Line2D([], [], color="k", lw=2)],
-        ["successful run", "failed run", "median"], loc="upper center", ncol=3, frameon=False,
-    )  # fmt: skip
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+        axes[i, 0].set_ylabel("mean position error per run (m, log scale)", fontsize=11)
+    fig.suptitle(
+        "A = trained with the true pose, B = trained with the SLAM pose. Dot = one run, line and number = median",
+        fontsize=11,
+    )
+    fig.tight_layout()
     fig.savefig(IMG / "error_success_vs_failed.png", dpi=130)
+
+
+def plot_paper(runs):
+    """The same data for the paper: full text width, vector files, readable in black and white."""
+    style = {
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+        "font.size": 8,
+    }
+    style |= {"pdf.fonttype": 42, "ps.fonttype": 42, "axes.linewidth": 0.6}
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(2, 2, figsize=(7.0, 5.2), sharey=True)
+        rng = np.random.default_rng(0)
+        ticks = (0.01, 0.03, 0.1, 0.3, 1, 3, 10)
+        for n, (ax, (noise, key)) in enumerate(
+            zip(axes.flat, [(k, w) for k in (0, 5) for w in ("err_mean", "err_mean_first100")])
+        ):
+            names = []
+            for g, group in enumerate(GROUPS):
+                for side, ok, marker, c in (("success", 1, "o", "#0072b2"), ("failed", 0, "^", "#d55e00")):
+                    v = [
+                        r[key]
+                        for r in runs
+                        if r["policy"] in GROUPS[group] and (r["cam_noise"], r["success"]) == (noise, ok)
+                    ]
+                    x = 2.4 * g + (1 - ok)
+                    jitter = rng.uniform(-0.2, 0.2, len(v))
+                    ax.scatter(x + jitter, v, s=8, marker=marker, facecolors="none", edgecolors=c, linewidths=0.5)
+                    m = np.median(v)
+                    ax.plot([x - 0.3, x + 0.3], [m, m], color="k", lw=1.5)
+                    ax.text(x, 38, f"{m:.2f}", ha="center", va="center", fontweight="bold")
+                    names.append((x, f"{group}, {side}\n(n = {len(v)})"))
+            ax.set_yscale("log")
+            ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+            ax.minorticks_off()
+            ax.set_xticks(*zip(*names), fontsize=7)
+            ax.set_xlim(-0.5, 3.9)
+            ax.set_ylim(0.007, 60)
+            ax.set_title(f"({'abcd'[n]}) Camera noise {noise}, {NAMES[key]}", fontsize=8, loc="left")
+            ax.spines[["top", "right"]].set_visible(False)
+        for ax in axes[:, 0]:
+            ax.set_ylabel("Mean position error (m)")
+        fig.tight_layout()
+        PAPER.mkdir(parents=True, exist_ok=True)
+        for ext in ("pdf", "eps"):
+            fig.savefig(PAPER / f"error_success_vs_failed.{ext}")
 
 
 if __name__ == "__main__":
@@ -273,6 +337,7 @@ if __name__ == "__main__":
     write_csv("success_vs_failed.csv", compare)
     plot_ranges(ranges)
     plot_success_failed(runs)
+    plot_paper(runs)
     for t in compare:
         if t["world"] == "all":
             print(
